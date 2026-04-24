@@ -1,0 +1,73 @@
+<div class="container-fluid">
+  <h1 class="h4 mb-2 fw-bold">Rapports</h1>
+  <p class="text-muted mb-4">Consultez et générez les rapports de suivi par patient.</p>
+
+  @if (error) {
+    <div class="alert alert-danger">{{ error }}</div>
+  }
+
+  <div class="card border-0 shadow-sm mb-4">
+    <div class="card-header bg-white py-3">
+      <h2 class="h6 mb-0 fw-semibold">Générer un rapport</h2>
+    </div>
+    <div class="card-body">
+      <p class="text-muted small mb-3">Sélectionnez un patient pour générer un rapport de suivi (résumé indicateurs, opérations, alertes).</p>
+      @if (auth.isDoctor() && patients.length === 0) {
+        <div class="alert alert-warning small mb-3 mb-0">
+          Aucun patient dans votre liste. En tant que médecin, seuls les patients <strong>assignés par l’administrateur</strong> apparaissent ici — demandez une assignation depuis la fiche patient (admin).
+        </div>
+      }
+      <div class="d-flex flex-wrap gap-2 align-items-center">
+        <select class="form-select" style="max-width: 280px;" [(ngModel)]="selectedPatientId">
+          <option [ngValue]="null">Choisir un patient...</option>
+          @for (p of patients; track p.id) {
+            <option [ngValue]="p.id">{{ p.user?.name ?? 'Patient #' + p.id }}</option>
+          }
+        </select>
+        <button
+          type="button"
+          class="btn btn-primary"
+          [disabled]="selectedPatientId === null || generatingForPatientId !== null"
+          (click)="selectedPatientId !== null && generateForPatient(selectedPatientId)"
+        >
+          @if (generatingForPatientId !== null) {
+            <span class="spinner-border spinner-border-sm me-2" role="status"></span>
+          }
+          {{ generatingForPatientId !== null ? 'Génération...' : 'Générer le rapport' }}
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card border-0 shadow-sm mb-4">
+    <div class="card-header bg-white py-3">
+      <h2 class="h6 mb-0 fw-semibold">Rapports récents</h2>
+    </div>
+    <div class="card-body">
+      @if (loading) {
+        <div class="text-center py-4">
+          <div class="spinner-border text-primary" role="status"></div>
+          <p class="mt-2 text-muted small">Chargement...</p>
+        </div>
+      } @else if (reports.length === 0) {
+        <p class="text-muted small mb-0">Aucun rapport. Générez-en un ci-dessus ou depuis la page Suivi Patient.</p>
+      } @else {
+        <div class="list-group list-group-flush">
+          @for (r of reports; track r.id) {
+            <div class="list-group-item">
+              <div class="d-flex justify-content-between align-items-start mb-1">
+                <strong>{{ r.report_type }}</strong>
+                <span class="text-muted small">{{ r.created_at | date : 'short' }}</span>
+              </div>
+              <p class="small text-muted mb-1">{{ patientName(r.patient_id) }}</p>
+              <p class="small mb-2">{{ r.content ?? '—' }}</p>
+              <a [routerLink]="['/', portal.seg(), 'patients', r.patient_id, 'suivi']" class="btn btn-link btn-sm p-0">Voir le suivi patient</a>
+            </div>
+          }
+        </div>
+      }
+    </div>
+  </div>
+
+  <a [routerLink]="['/', portal.seg(), 'patients']" class="btn btn-outline-secondary">← Voir les patients</a>
+</div>

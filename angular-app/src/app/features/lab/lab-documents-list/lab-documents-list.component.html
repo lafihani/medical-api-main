@@ -1,0 +1,53 @@
+<div class="container-fluid">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <h1 class="h4 mb-0 fw-bold">Mes envois PDF</h1>
+    <a [routerLink]="['/', portal.seg(), 'documents', 'new']" class="btn btn-primary">Nouvel envoi</a>
+  </div>
+
+  @if (error) {
+    <div class="alert alert-danger">{{ error }}</div>
+  }
+
+  @if (loading) {
+    <div class="text-center py-5">
+      <div class="spinner-border text-primary"></div>
+    </div>
+  } @else if (docs.length === 0) {
+    <div class="card border-0 shadow-sm">
+      <div class="card-body text-muted">Aucun document.</div>
+    </div>
+  } @else {
+    <div class="card border-0 shadow-sm">
+      <div class="table-responsive">
+        <table class="table table-hover mb-0">
+          <thead>
+            <tr>
+              <th>Titre</th>
+              <th>Fichier</th>
+              <th>Date</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (d of docs; track d.id) {
+              <tr>
+                <td class="fw-medium">{{ d.title }}</td>
+                <td class="text-muted small">{{ d.original_filename }}</td>
+                <td class="small">{{ d.created_at | date: 'short' }}</td>
+                <td class="text-end">
+                  <button type="button" class="btn btn-sm btn-outline-primary" [disabled]="downloadingId === d.id" (click)="download(d.id, d.original_filename)">
+                    @if (downloadingId === d.id) {
+                      <span class="spinner-border spinner-border-sm"></span>
+                    } @else {
+                      Télécharger
+                    }
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  }
+</div>

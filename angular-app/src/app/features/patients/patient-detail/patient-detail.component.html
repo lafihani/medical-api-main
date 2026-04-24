@@ -1,0 +1,247 @@
+<div class="container-fluid">
+  @if (loading) {
+    <div class="text-center py-5">
+      <div class="spinner-border text-primary" role="status"></div>
+      <p class="mt-2 text-muted">Chargement...</p>
+    </div>
+  } @else if (error || !patient) {
+    <div class="alert alert-danger">{{ error || 'Patient non trouvé' }}</div>
+    <a [routerLink]="['/', portal.seg(), 'patients']" class="btn btn-outline-primary">Retour à la liste</a>
+  } @else {
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-4">
+      <a [routerLink]="['/', portal.seg(), 'patients']" class="btn btn-outline-secondary btn-sm">← Liste des patients</a>
+      @if (showSuivi()) {
+        <a [routerLink]="['/', portal.seg(), 'patients', patient.id, 'suivi']" class="btn btn-primary btn-sm">Suivi patient</a>
+      }
+      @if (canEditCoords()) {
+        <a [routerLink]="['/', portal.seg(), 'patients', patient.id, 'edit']" class="btn btn-outline-primary btn-sm">Modifier les coordonnées</a>
+      }
+      @if (showMessage()) {
+        <a [routerLink]="['/', portal.seg(), 'messages']" [queryParams]="{ with: patient.user_id }" class="btn btn-outline-secondary btn-sm">
+          <i class="bi bi-chat-dots me-1"></i> Envoyer un message
+        </a>
+      }
+      @if (isLab()) {
+        <a [routerLink]="['/', portal.seg(), 'documents', 'new']" [queryParams]="{ patientId: patient.id }" class="btn btn-success btn-sm">
+          <i class="bi bi-file-earmark-arrow-up me-1"></i> Envoyer un PDF
+        </a>
+      }
+    </div>
+
+    <div class="card border-0 shadow-sm mb-4 card-hover">
+      <div class="card-body">
+        <div class="d-flex align-items-center gap-3">
+          <div class="avatar-wrap flex-shrink-0">
+            @if (patient.user?.profile_photo_url) {
+              <img [src]="patient.user?.profile_photo_url" alt="Photo de profil" class="avatar-img rounded-circle" />
+            } @else {
+              <div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center avatar-placeholder" style="width: 64px; height: 64px; font-size: 1.5rem;">
+                {{ (patient.first_name || patient.last_name || patient.user?.name || 'P').charAt(0) }}
+              </div>
+            }
+          </div>
+          <div>
+            <h1 class="h4 mb-1">
+              @if (patient.first_name || patient.last_name) {
+                {{ patient.first_name }} {{ patient.last_name }}
+              } @else {
+                {{ patient.user?.name ?? 'Patient #' + patient.id }}
+              }
+            </h1>
+            <p class="text-muted mb-0 small">{{ patient.age }} ans • {{ patient.gender === 'Male' ? 'Homme' : (patient.gender === 'Female' ? 'Femme' : 'Autre') }}</p>
+            @if (patient.phone) {
+              <p class="text-muted small mb-0">Tél. {{ patient.phone }}</p>
+            }
+            @if (patient.user?.email) {
+              <p class="text-muted small mb-0">{{ patient.user?.email }}</p>
+            }
+            @if (patient.address) {
+              <p class="text-muted small mb-0">{{ patient.address }}</p>
+            }
+          </div>
+        </div>
+        @if (!isLab() && !auth.isAccountant()) {
+          @if (patient.medical_history) {
+            <hr />
+            <h2 class="h6 fw-semibold mb-2">Antécédents médicaux</h2>
+            <p class="text-muted small mb-0">{{ patient.medical_history }}</p>
+          }
+          @if (patient.diagnosis) {
+            <hr />
+            <h2 class="h6 fw-semibold mb-2">Diagnostic</h2>
+            <p class="text-muted small mb-0">{{ patient.diagnosis }}</p>
+          }
+          @if (patient.current_illness) {
+            <h2 class="h6 fw-semibold mb-2">Maladie actuelle</h2>
+            <p class="text-muted small mb-0">{{ patient.current_illness }}</p>
+          }
+          @if (patient.prescribed_treatment) {
+            <h2 class="h6 fw-semibold mb-2">Traitement prescrit</h2>
+            <p class="text-muted small mb-0">{{ patient.prescribed_treatment }}</p>
+          }
+          @if (patient.doctor_observations) {
+            <h2 class="h6 fw-semibold mb-2">Observations médicales</h2>
+            <p class="text-muted small mb-0">{{ patient.doctor_observations }}</p>
+          }
+          @if (patient.pre_op_report) {
+            <h2 class="h6 fw-semibold mb-2">Compte rendu préopératoire</h2>
+            <p class="text-muted small mb-0">{{ patient.pre_op_report }}</p>
+          }
+          @if (patient.post_op_report) {
+            <h2 class="h6 fw-semibold mb-2">Compte rendu postopératoire</h2>
+            <p class="text-muted small mb-0">{{ patient.post_op_report }}</p>
+          }
+        }
+      </div>
+    </div>
+
+    @if (!isLab() && patient.operations && patient.operations.length > 0) {
+      <div class="card border-0 shadow-sm mb-4">
+        <div class="card-header bg-white py-3">
+          <h2 class="h6 mb-0 fw-semibold">Opérations</h2>
+        </div>
+        <ul class="list-group list-group-flush">
+          @for (op of patient.operations; track op.id) {
+            <li class="list-group-item">
+              <strong>{{ op.operation_type }}</strong>
+              <span class="text-muted small ms-2">{{ op.operation_date | date : 'shortDate' }}</span>
+              @if (op.notes) {
+                <p class="mb-0 mt-1 small text-muted">{{ op.notes }}</p>
+              }
+            </li>
+          }
+        </ul>
+      </div>
+    }
+
+    @if (!isLab() && !auth.isAccountant() && getHealthIndicators().length > 0) {
+      <div class="card border-0 shadow-sm mb-4 card-hover">
+        <div class="card-header bg-white py-3 d-flex align-items-center gap-2">
+          <i class="bi bi-camera-fill text-primary"></i>
+          <h2 class="h6 mb-0 fw-semibold">Photos de suivi plaie & indicateurs</h2>
+        </div>
+        <div class="card-body">
+          <div class="row g-3">
+            @for (h of getHealthIndicators(); track h.id) {
+              <div class="col-sm-6 col-md-4">
+                <div class="border rounded p-2 bg-light bg-opacity-50 h-100">
+                  @if (h.image_url) {
+                    <a [href]="h.image_url" target="_blank" rel="noopener" class="d-block mb-2">
+                      <img [src]="h.image_url" alt="Suivi plaie" class="img-fluid rounded w-100 wound-photo" />
+                    </a>
+                  }
+                  <div class="d-flex flex-wrap gap-1 small">
+                    @if (h.pain_level != null) {
+                      <span class="badge bg-secondary">Douleur: {{ h.pain_level }}/10</span>
+                    }
+                    @if (h.temperature != null) {
+                      <span class="badge bg-info">Temp. {{ h.temperature }}°C</span>
+                    }
+                    @if (h.dressing_status) {
+                      <span class="badge bg-light text-dark">Pansement: {{ h.dressing_status }}</span>
+                    }
+                    <span class="text-muted ms-auto">{{ h.recorded_at | date : 'short' }}</span>
+                  </div>
+                </div>
+              </div>
+            }
+          </div>
+        </div>
+      </div>
+    }
+
+    @if (!isLab() && !auth.isAccountant() && patient.alerts && patient.alerts.length > 0) {
+      <div class="card border-0 shadow-sm mb-4">
+        <div class="card-header bg-white py-3">
+          <h2 class="h6 mb-0 fw-semibold">Alertes</h2>
+        </div>
+        <ul class="list-group list-group-flush">
+          @for (a of patient.alerts; track a.id) {
+            <li class="list-group-item d-flex justify-content-between align-items-center">
+              <span>{{ a.message }}</span>
+              <span class="badge" [class.bg-success]="a.status === 'acknowledged'" [class.bg-warning]="a.status !== 'acknowledged'">{{ a.status }}</span>
+            </li>
+          }
+        </ul>
+      </div>
+    }
+
+    @if (auth.isAdmin() && patient) {
+      <div class="card border-0 shadow-sm mb-4">
+        <div class="card-header bg-white py-3">
+          <h2 class="h6 mb-0 fw-semibold">Présence & facturation (lié au paiement)</h2>
+          <p class="small text-muted mb-0 mt-1">
+            Enregistrez l’heure d’entrée à l’arrivée du patient, la facturation et l’heure de sortie après règlement.
+          </p>
+        </div>
+        <div class="card-body">
+          <form (ngSubmit)="savePresenceBilling()">
+            <div class="row g-2 mb-3">
+              <div class="col-md-6">
+                <label class="form-label small">Heure d’entrée (à l’arrivée)</label>
+                <input type="datetime-local" class="form-control form-control-sm" name="admissionAt" [(ngModel)]="admissionAtEdit" />
+              </div>
+              <div class="col-md-6">
+                <label class="form-label small">Heure de sortie (après paiement)</label>
+                <input type="datetime-local" class="form-control form-control-sm" name="dischargeAt" [(ngModel)]="dischargeAtEdit" />
+              </div>
+            </div>
+            <div class="mb-2">
+              <label class="form-label small">Total dû (référence facture)</label>
+              <input
+                type="number"
+                step="0.01"
+                min="0"
+                class="form-control form-control-sm"
+                name="billingTotal"
+                [(ngModel)]="billingTotalDueEdit"
+              />
+            </div>
+            <div class="mb-2">
+              <div class="d-flex justify-content-between align-items-center mb-1">
+                <label class="form-label small mb-0">Lignes de frais</label>
+                <button type="button" class="btn btn-link btn-sm py-0" (click)="addBillingLine()">+ Ligne</button>
+              </div>
+              @for (line of billingLinesEdit; track $index) {
+                <div class="row g-1 mb-1 align-items-center">
+                  <div class="col-7">
+                    <input
+                      type="text"
+                      class="form-control form-control-sm"
+                      [name]="'blabel' + $index"
+                      placeholder="Libellé"
+                      [(ngModel)]="line.label"
+                    />
+                  </div>
+                  <div class="col-4">
+                    <input
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      class="form-control form-control-sm"
+                      [name]="'bamt' + $index"
+                      placeholder="Montant"
+                      [(ngModel)]="line.amount"
+                    />
+                  </div>
+                  <div class="col-1 text-end">
+                    @if (billingLinesEdit.length > 1) {
+                      <button type="button" class="btn btn-outline-danger btn-sm py-0 px-1" (click)="removeBillingLine($index)" title="Supprimer">×</button>
+                    }
+                  </div>
+                </div>
+              }
+            </div>
+            <div class="mb-3">
+              <label class="form-label small">Notes facturation / caisse</label>
+              <textarea class="form-control form-control-sm" rows="2" name="billingNotes" [(ngModel)]="billingNotesEdit"></textarea>
+            </div>
+            <button type="submit" class="btn btn-primary btn-sm" [disabled]="savingBilling">
+              {{ savingBilling ? 'Enregistrement…' : 'Enregistrer' }}
+            </button>
+          </form>
+        </div>
+      </div>
+    }
+  }
+</div>

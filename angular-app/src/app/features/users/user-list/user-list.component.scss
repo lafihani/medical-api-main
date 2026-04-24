@@ -1,0 +1,32 @@
+.user-list {
+  h1 {
+    margin: 0 0 1rem;
+    font-size: 1.35rem;
+    color: #333;
+  }
+  .info {
+    margin: 0 0 1rem;
+    color: #666;
+    max-width: 500px;
+
+    a {
+      color: #1976d2;
+      text-decoration: none;
+      &:hover {
+        text-decoration: underline;
+      }
+    }
+  }
+  .btn-primary {
+    display: inline-block;
+    padding: 0.6rem 1.25rem;
+    background: #1976d2;
+    color: white;
+    border-radius: 8px;
+    text-decoration: none;
+    font-weight: 500;
+    &:hover {
+      background: #1565c0;
+    }
+  }
+}

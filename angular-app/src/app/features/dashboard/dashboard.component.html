@@ -1,0 +1,184 @@
+<div class="container-fluid dashboard-page">
+  <div class="dashboard-header mb-4">
+    <div>
+      <h1 class="dashboard-title">{{ 'Clinova' | translate }}</h1>
+      <p class="dashboard-subtitle">{{ 'WELCOME' | translate }}, {{ auth.user()?.name ?? auth.user()?.username }}</p>
+    </div>
+  </div>
+
+  @if (loading) {
+    <div class="text-center py-5">
+      <div class="spinner-border text-primary" role="status"></div>
+      <p class="mt-2 text-muted">{{ 'LOADING_STATS' | translate }}</p>
+    </div>
+  } @else {
+    <div class="row g-3 mb-4">
+      <div class="col-6 col-lg-3">
+        <a [routerLink]="['/', portal.seg(), 'patients']" class="stat-card stat-card-patients">
+          <div class="stat-icon"><i class="bi bi-people-fill"></i></div>
+          <div class="stat-content">
+            <span class="stat-value">{{ stats.patients }}</span>
+            <span class="stat-label">{{ 'TOTAL_PATIENTS' | translate }}</span>
+          </div>
+        </a>
+      </div>
+      <div class="col-6 col-lg-3">
+        <a [routerLink]="['/', portal.seg(), 'doctors']" class="stat-card stat-card-doctors">
+          <div class="stat-icon"><i class="bi bi-person-badge-fill"></i></div>
+          <div class="stat-content">
+            <span class="stat-value">{{ stats.doctors }}</span>
+            <span class="stat-label">{{ 'TOTAL_DOCTORS' | translate }}</span>
+          </div>
+        </a>
+      </div>
+      <div class="col-6 col-lg-3">
+        <a [routerLink]="['/', portal.seg(), 'operations']" class="stat-card stat-card-appointments">
+          <div class="stat-icon"><i class="bi bi-calendar-check-fill"></i></div>
+          <div class="stat-content">
+            <span class="stat-value">{{ stats.appointments }}</span>
+            <span class="stat-label">{{ 'APPOINTMENTS' | translate }}</span>
+          </div>
+        </a>
+      </div>
+      <div class="col-6 col-lg-3">
+        <a [routerLink]="['/', portal.seg(), 'notifications']" class="stat-card stat-card-alerts">
+          <div class="stat-icon"><i class="bi bi-bell-fill"></i></div>
+          <div class="stat-content">
+            <span class="stat-value">{{ stats.alerts }}</span>
+            <span class="stat-label">{{ 'ALERTS' | translate }}</span>
+          </div>
+        </a>
+      </div>
+    </div>
+
+    <div class="row g-4">
+      <div class="col-12 col-xl-8">
+        <div class="card card-modern h-100">
+          <div class="card-header-modern">
+            <h2 class="card-title-modern"><i class="bi bi-graph-up me-2"></i>{{ 'CHART_CONSULTATIONS' | translate }}</h2>
+            <span class="text-muted small">{{ 'CHART_LAST_DAYS' | translate }}</span>
+          </div>
+          <div class="card-body">
+            @if (chartLoading) {
+              <div class="chart-placeholder text-center py-5">
+                <div class="spinner-border spinner-border-sm text-primary" role="status"></div>
+              </div>
+            } @else if (chartLabels.length === 0) {
+              <div class="chart-placeholder text-center py-5 text-muted">{{ 'COMMON.NO_DATA' | translate }}</div>
+            } @else {
+              <div class="chart-bars">
+                @for (i of chartLabels; track $index) {
+                  <div class="chart-bar-wrap" [title]="i + ': ' + chartValues[$index]">
+                    <div class="chart-bar" [style.height.%]="(chartValues[$index] / getChartMax()) * 100"></div>
+                  </div>
+                }
+              </div>
+              <div class="chart-labels">
+                @for (label of chartLabels; track $index) {
+                  @if ($index % 5 === 0) {
+                    <span class="chart-label">{{ label }}</span>
+                  }
+                }
+              </div>
+            }
+          </div>
+        </div>
+      </div>
+
+      <div class="col-12 col-xl-4">
+        <div class="card card-modern h-100">
+          <div class="card-header-modern">
+            <h2 class="card-title-modern"><i class="bi bi-lightning-fill me-2"></i>{{ 'QUICK_ACCESS' | translate }}</h2>
+          </div>
+          <div class="card-body">
+            @if (auth.isDoctor()) {
+              <div class="mb-3 p-3 border rounded bg-light bg-opacity-50">
+                <div class="fw-semibold mb-2">Disponibilité</div>
+                <div class="btn-group btn-group-sm" role="group" aria-label="Disponibilité médecin">
+                  <button type="button" class="btn btn-outline-success" [class.active]="availability==='available'" (click)="setAvailability('available')" [disabled]="availabilityLoading">Disponible</button>
+                  <button type="button" class="btn btn-outline-warning" [class.active]="availability==='busy'" (click)="setAvailability('busy')" [disabled]="availabilityLoading">Occupé</button>
+                  <button type="button" class="btn btn-outline-primary" [class.active]="availability==='on_call'" (click)="setAvailability('on_call')" [disabled]="availabilityLoading">De garde</button>
+                  <button type="button" class="btn btn-outline-secondary" [class.active]="availability==='offline'" (click)="setAvailability('offline')" [disabled]="availabilityLoading">Hors ligne</button>
+                </div>
+              </div>
+            }
+            <div class="mb-3">
+              <app-patient-qr-widget />
+            </div>
+            <div class="quick-links">
+              @if (auth.isAdmin()) {
+                <a [routerLink]="['/', portal.seg(), 'patients', 'new']" class="quick-link">
+                  <i class="bi bi-person-plus-fill"></i>
+                  <span>{{ 'NEW_PATIENT' | translate }}</span>
+                </a>
+              }
+              <a [routerLink]="['/', portal.seg(), 'patients']" class="quick-link">
+                <i class="bi bi-people-fill"></i>
+                <span>{{ 'PATIENT_LIST' | translate }}</span>
+              </a>
+              @if (auth.isDoctor()) {
+                <a [routerLink]="['/', portal.seg(), 'messages']" class="quick-link">
+                  <i class="bi bi-chat-dots-fill"></i>
+                  <span>{{ 'MESSAGES' | translate }}</span>
+                </a>
+              }
+              <a [routerLink]="['/', portal.seg(), 'reports']" class="quick-link">
+                <i class="bi bi-file-earmark-medical-fill"></i>
+                <span>{{ 'REPORTS' | translate }}</span>
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card card-modern mt-4">
+      <div class="card-header-modern d-flex flex-wrap align-items-center justify-content-between gap-2">
+        <h2 class="card-title-modern mb-0"><i class="bi bi-calendar3 me-2"></i>{{ 'RECENT_APPOINTMENTS' | translate }}</h2>
+        <a [routerLink]="['/', portal.seg(), 'operations']" class="btn btn-sm btn-outline-primary">{{ 'SEE_ALL' | translate }}</a>
+      </div>
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table table-modern mb-0">
+            <thead>
+              <tr>
+                <th>{{ 'PATIENT' | translate }}</th>
+                <th>{{ 'DOCTOR' | translate }}</th>
+                <th>{{ 'TYPE' | translate }}</th>
+                <th>{{ 'DATE' | translate }}</th>
+                <th class="text-end">{{ 'ACTIONS' | translate }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @if (recentAppointments.length === 0) {
+                <tr>
+                  <td colspan="5" class="text-center text-muted py-4">{{ 'NO_APPOINTMENTS' | translate }}</td>
+                </tr>
+              } @else {
+                @for (op of recentAppointments; track op.id) {
+                  <tr>
+                    <td>
+                      <a [routerLink]="['/', portal.seg(), 'patients', op.patient_id]" class="fw-medium text-decoration-none">{{ patientName(op) }}</a>
+                    </td>
+                    <td>{{ doctorName(op) }}</td>
+                    <td>{{ op.operation_type }}</td>
+                    <td>{{ op.operation_date | date : 'shortDate' }}</td>
+                    <td class="text-end">
+                      <a [routerLink]="['/', portal.seg(), 'patients', op.patient_id]" class="btn btn-sm btn-ghost" title="Voir"> <i class="bi bi-eye"></i> </a>
+                      <a [routerLink]="['/', portal.seg(), 'operations']" class="btn btn-sm btn-ghost" title="Modifier"> <i class="bi bi-pencil"></i> </a>
+                      @if (auth.isAdmin()) {
+                        <button type="button" class="btn btn-sm btn-ghost text-danger" title="Supprimer" (click)="deleteOperation(op.id)">
+                          <i class="bi bi-trash"></i>
+                        </button>
+                      }
+                    </td>
+                  </tr>
+                }
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  }
+</div>

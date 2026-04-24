@@ -1,0 +1,265 @@
+<div class="container-fluid">
+  @if (loading) {
+    <div class="text-center py-5">
+      <div class="spinner-border text-primary" role="status"></div>
+      <p class="mt-2 text-muted">Chargement...</p>
+    </div>
+  } @else if (error || !patient) {
+    <div class="alert alert-danger">{{ error || 'Patient non trouvé' }}</div>
+    <a [routerLink]="['/', portal.seg(), 'patients']" class="btn btn-outline-primary">← Retour aux patients</a>
+  } @else {
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-4">
+      <a [routerLink]="['/', portal.seg(), 'patients']" class="btn btn-outline-secondary btn-sm">← Patients</a>
+      @if (auth.isAdmin()) {
+        <a [routerLink]="['/', portal.seg(), 'patients', 'new']" class="btn btn-outline-primary btn-sm">Ajouter patient</a>
+      }
+    </div>
+
+    <!-- Card patient -->
+    <div class="card border-0 shadow-sm mb-4">
+      <div class="card-body">
+        <div class="d-flex align-items-center gap-3">
+          <div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center flex-shrink-0" style="width: 52px; height: 52px; font-size: 1.4rem;">
+            {{ (patient.user?.name ?? 'P').charAt(0) }}
+          </div>
+          <div>
+            <h1 class="h5 mb-1">{{ patient.user?.name ?? 'Patient #' + patient.id }}</h1>
+            <p class="text-muted small mb-0">{{ patient.age }} ans</p>
+            @if (lastOperation; as op) {
+              <p class="small mb-0 text-primary">{{ op.operation_type }}</p>
+            }
+          </div>
+        </div>
+      </div>
+    </div>
+
+    @if (canShowQr() && qrDataUrl) {
+      <div class="card border-0 shadow-sm mb-4">
+        <div class="card-body d-flex flex-wrap align-items-center gap-3">
+          <div class="flex-grow-1">
+            <p class="small fw-semibold text-muted mb-1">QR code — dossier patient (lien public)</p>
+            <p class="small text-muted mb-0">
+              Retrait : traitement, rendez-vous (interventions), caisse, entrée / sortie. Ne partagez le QR qu’avec les personnes autorisées.
+            </p>
+          </div>
+          <img [src]="qrDataUrl" width="168" height="168" alt="QR dossier" class="border rounded bg-white p-1" />
+        </div>
+      </div>
+    }
+
+    <!-- Indicateurs -->
+    <div class="row g-3 mb-4">
+      <div class="col-6 col-md-4">
+        <div class="card border-0 shadow-sm h-100" [class.border-start]="true" [class.border-4]="true" [class.border-primary]="painColor === 'low'" [class.border-warning]="painColor === 'moderate'" [class.border-danger]="painColor === 'high'">
+          <div class="card-body text-center py-3">
+            <span class="small text-muted d-block">Douleur</span>
+            <span class="fw-semibold">{{ painLabel }}</span>
+          </div>
+        </div>
+      </div>
+      <div class="col-6 col-md-4">
+        <div class="card border-0 shadow-sm h-100" [class.border-warning]="hasTempAlert">
+          <div class="card-body text-center py-3">
+            <span class="small text-muted d-block">Température</span>
+            <span class="fw-semibold">{{ lastIndicator?.temperature != null ? (lastIndicator?.temperature ?? 0) + ' °C' : '—' }}</span>
+          </div>
+        </div>
+      </div>
+      <div class="col-6 col-md-4">
+        <div class="card border-0 shadow-sm h-100" [class.border-warning]="dressingWarning">
+          <div class="card-body text-center py-3">
+            <span class="small text-muted d-block">Pansement</span>
+            <span class="fw-semibold">{{ dressingLabel }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    @if (activeAlert || hasTempAlert) {
+      <div class="alert alert-danger d-flex align-items-center gap-2 mb-4">
+        <i class="bi bi-exclamation-triangle-fill"></i>
+        <span>{{ activeAlert?.message ?? 'Alerte : Température élevée (> 38°C)' }}</span>
+      </div>
+    }
+
+    <!-- Observations / commentaires du médecin (saisie par le médecin, visible par le patient en temps réel) -->
+    <div class="card border-0 shadow-sm mb-4">
+      <div class="card-header bg-white py-3 d-flex align-items-center gap-2">
+        <i class="bi bi-journal-text text-primary"></i>
+        <h2 class="h6 mb-0 fw-semibold">Observations / commentaires du médecin</h2>
+      </div>
+      <div class="card-body">
+        @if (canEditObservations()) {
+          <textarea
+            class="form-control mb-2"
+            rows="4"
+            [value]="doctorObservationsEdit"
+            (input)="doctorObservationsEdit = $any($event.target).value"
+            placeholder="Rédigez vos commentaires détaillés sur l'état du patient. Le patient les verra dans son application."
+          ></textarea>
+          <button type="button" class="btn btn-primary btn-sm" [disabled]="savingObservations" (click)="saveDoctorObservations()">
+            {{ savingObservations ? 'Enregistrement...' : 'Enregistrer les observations' }}
+          </button>
+        } @else {
+          <p class="text-muted small mb-0">{{ patient.doctor_observations || 'Aucune observation pour le moment.' }}</p>
+        }
+      </div>
+    </div>
+
+    @if (canEditMedicalDossier()) {
+      <div class="card border-0 shadow-sm mb-4 border-start border-4 border-success">
+        <div class="card-header bg-white py-3">
+          <h2 class="h6 mb-0 fw-semibold"><i class="bi bi-clipboard2-pulse me-2 text-success"></i>Dossier médical (état du patient)</h2>
+        </div>
+        <div class="card-body">
+          <div class="mb-2">
+            <label class="form-label small fw-semibold">Antécédents</label>
+            <textarea class="form-control form-control-sm" rows="2" [(ngModel)]="medicalHistoryEdit"></textarea>
+          </div>
+          <div class="mb-2">
+            <label class="form-label small fw-semibold">Diagnostic</label>
+            <textarea class="form-control form-control-sm" rows="2" [(ngModel)]="diagnosisEdit"></textarea>
+          </div>
+          <div class="mb-2">
+            <label class="form-label small fw-semibold">Maladie actuelle</label>
+            <textarea class="form-control form-control-sm" rows="2" [(ngModel)]="currentIllnessEdit"></textarea>
+          </div>
+          <div class="mb-2">
+            <label class="form-label small fw-semibold">Traitement prescrit</label>
+            <textarea class="form-control form-control-sm" rows="2" [(ngModel)]="prescribedTreatmentEdit"></textarea>
+          </div>
+          <div class="mb-2">
+            <label class="form-label small fw-semibold">CR préopératoire</label>
+            <textarea class="form-control form-control-sm" rows="2" [(ngModel)]="preOpReportEdit"></textarea>
+          </div>
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">CR postopératoire</label>
+            <textarea class="form-control form-control-sm" rows="2" [(ngModel)]="postOpReportEdit"></textarea>
+          </div>
+          <button type="button" class="btn btn-success btn-sm" [disabled]="savingMedical" (click)="saveMedicalDossier()">
+            {{ savingMedical ? 'Enregistrement…' : 'Enregistrer le dossier médical' }}
+          </button>
+        </div>
+      </div>
+    }
+
+    <!-- Onglets Bootstrap -->
+    <ul class="nav nav-tabs mb-3" role="tablist">
+      <li class="nav-item">
+        <button type="button" class="nav-link" [class.active]="activeTab === 'preop'" (click)="setTab('preop')">Données préopératoires</button>
+      </li>
+      <li class="nav-item">
+        <button type="button" class="nav-link" [class.active]="activeTab === 'postop'" (click)="setTab('postop')">Suivi postopératoire</button>
+      </li>
+      <li class="nav-item">
+        <button type="button" class="nav-link" [class.active]="activeTab === 'messages'" (click)="setTab('messages')">Messages</button>
+      </li>
+      <li class="nav-item">
+        <button type="button" class="nav-link" [class.active]="activeTab === 'analyses'" (click)="setTab('analyses')">Analyses</button>
+      </li>
+    </ul>
+
+    <div class="card border-0 shadow-sm mb-4">
+      <div class="card-body">
+        @switch (activeTab) {
+          @case ('preop') {
+            <h2 class="h6 fw-semibold mb-3">Données préopératoires</h2>
+            @if (operationsList.length > 0) {
+              <ul class="list-group list-group-flush">
+                @for (op of operationsList; track op.id) {
+                  <li class="list-group-item px-0">
+                    <strong>{{ op.operation_type }}</strong>
+                    <span class="text-muted small ms-2">{{ op.operation_date | date : 'shortDate' }}</span>
+                    @if (op.notes) {
+                      <p class="mb-0 mt-1 small text-muted">{{ op.notes }}</p>
+                    }
+                  </li>
+                }
+              </ul>
+            } @else {
+              <p class="text-muted small mb-0">Aucune donnée préopératoire.</p>
+            }
+          }
+          @case ('postop') {
+            <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
+              <h2 class="h6 fw-semibold mb-0">Évolution postopératoire</h2>
+              <button type="button" class="btn btn-link btn-sm p-0" (click)="refreshPatient()">Rafraîchir les données</button>
+            </div>
+            @if (indicatorsWithPhoto.length > 0) {
+              <h3 class="h6 fw-semibold mb-2">Photos pansement envoyées par le patient</h3>
+              <div class="row g-2 mb-4">
+                @for (h of indicatorsWithPhoto; track h.id) {
+                  <div class="col-12 col-sm-6 col-md-4">
+                    <div class="card border-0 shadow-sm">
+                      <img [src]="storageUrl(h.image_path)" alt="Pansement" class="card-img-top img-fluid" style="object-fit: cover; height: 180px; background: #f0f0f0;" loading="lazy" (error)="onImageError($event)" />
+                      <div class="card-body py-2 small">
+                        <span class="text-muted">{{ h.recorded_at | date : 'short' }}</span>
+                        @if (h.temperature != null || h.pain_level != null) {
+                          <span class="ms-1">· {{ h.temperature ?? '—' }}°C · Douleur {{ h.pain_level ?? '—' }}/10</span>
+                        }
+                      </div>
+                    </div>
+                  </div>
+                }
+              </div>
+            }
+            @if (chartData.labels.length > 0) {
+              <div class="mb-4">
+                <svg class="w-100" style="height: 140px;" viewBox="0 0 400 120" preserveAspectRatio="none">
+                  <polyline [attr.points]="chartPointsTemp" fill="none" stroke="#1976d2" stroke-width="2" />
+                  <polyline [attr.points]="chartPointsPain" fill="none" stroke="#2e7d32" stroke-width="2" />
+                </svg>
+                <div class="d-flex gap-3 small text-muted">
+                  <span>— Température (°C)</span>
+                  <span>— Douleur (0-10)</span>
+                </div>
+              </div>
+            } @else {
+              <p class="text-muted small mb-3">Aucune donnée pour le graphique.</p>
+            }
+            <h3 class="h6 fw-semibold mb-2">Historique indicateurs</h3>
+            @if (indicatorsForChart.length > 0) {
+              <ul class="list-group list-group-flush">
+                @for (h of indicatorsForChart.slice().reverse(); track h.id) {
+                  <li class="list-group-item px-0 d-flex flex-wrap gap-2 align-items-center">
+                    <span class="small">{{ h.recorded_at | date : 'short' }}</span>
+                    <span class="badge bg-secondary">Douleur: {{ h.pain_level ?? '—' }}</span>
+                    <span class="badge bg-info">Temp: {{ h.temperature ?? '—' }}°C</span>
+                    <span class="badge bg-light text-dark">Pansement: {{ h.dressing_status ?? '—' }}</span>
+                  </li>
+                }
+              </ul>
+            } @else {
+              <p class="text-muted small mb-0">Aucun indicateur enregistré.</p>
+            }
+          }
+          @case ('messages') {
+            <h2 class="h6 fw-semibold mb-2">Messages</h2>
+            <p class="text-muted small mb-0">Messagerie avec le patient. Utilisez le bouton « Envoyer message » ci-dessous ou la page <a [routerLink]="['/', portal.seg(), 'messages']" class="text-primary">Messages</a>.</p>
+          }
+          @case ('analyses') {
+            <h2 class="h6 fw-semibold mb-3">Analyses et rapports</h2>
+            @if (reports.length > 0) {
+              <ul class="list-group list-group-flush">
+                @for (r of reports; track r.id) {
+                  <li class="list-group-item px-0">
+                    <strong>{{ r.report_type }}</strong>
+                    <span class="text-muted small ms-2">{{ r.created_at | date : 'short' }}</span>
+                    <p class="mb-0 mt-1 small text-muted">{{ r.content }}</p>
+                  </li>
+                }
+              </ul>
+            } @else {
+              <p class="text-muted small mb-0">Aucun rapport. Cliquez sur « Générer rapport » pour en créer un.</p>
+            }
+          }
+        }
+      </div>
+    </div>
+
+    <div class="d-flex flex-wrap gap-2">
+      <button type="button" class="btn btn-primary" (click)="sendMessage()">Envoyer message</button>
+      <button type="button" class="btn btn-outline-secondary" (click)="generateReport()">Générer rapport</button>
+    </div>
+  }
+</div>

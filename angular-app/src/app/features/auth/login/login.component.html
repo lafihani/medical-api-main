@@ -1,0 +1,64 @@
+<div class="auth-page login-page" [class.rtl]="translate.isRtl()">
+  <div class="auth-lang">
+    @for (loc of translate.supportedLocales; track loc.code) {
+      <button type="button" class="lang-btn" [class.active]="translate.current() === loc.code" (click)="translate.use(loc.code)">{{ loc.label }}</button>
+    }
+  </div>
+
+  <div class="auth-split">
+    <!-- Form section -->
+    <div class="auth-form-section">
+      <div class="auth-form-wrapper">
+        <div class="auth-brand-mobile">
+          <i class="bi bi-heart-pulse"></i>
+          <span>{{ 'Clinova' | translate }}</span>
+        </div>
+        <h1 class="auth-title">{{ 'LOGIN' | translate }}</h1>
+        <p class="auth-subtitle">{{ 'SIGN_IN' | translate }}</p>
+
+        <form [formGroup]="form" (ngSubmit)="submit()" class="auth-form">
+          @if (error) {
+            <div class="auth-error">
+              <i class="bi bi-exclamation-circle"></i>
+              <span>{{ error }}</span>
+            </div>
+          }
+          <div class="input-group-auth">
+            <i class="bi bi-person input-icon"></i>
+            <input id="username" type="text" formControlName="username" class="input-auth" [placeholder]="'USERNAME' | translate" />
+          </div>
+          <div class="input-group-auth">
+            <i class="bi bi-lock input-icon"></i>
+            <input id="password" type="password" formControlName="password" class="input-auth" [placeholder]="'PASSWORD' | translate" />
+          </div>
+          <button type="submit" class="btn-auth-submit" [disabled]="loading">
+            @if (loading) {
+              <span class="spinner"></span>
+            }
+            <span [class.hidden]="loading">{{ 'SIGN_IN' | translate }}</span>
+          </button>
+        </form>
+
+        <p class="auth-footer text-muted small">
+          {{ 'FORM LOGIN FOOTER ADMIN ONLY' | translate }}
+        </p>
+      </div>
+    </div>
+
+    <!-- Visual section -->
+    <div class="auth-visual">
+      <div class="auth-visual-content">
+        <div class="visual-icon">
+          <i class="bi bi-heart-pulse-fill"></i>
+        </div>
+        <h2>{{ 'Clinova' | translate }}</h2>
+        <p>{{ 'Santé • Bien-être • Innovation' | translate }}</p>
+        <div class="visual-shapes">
+          <span class="shape shape-1"></span>
+          <span class="shape shape-2"></span>
+          <span class="shape shape-3"></span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

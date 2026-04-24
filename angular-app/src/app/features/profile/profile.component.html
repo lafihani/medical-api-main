@@ -1,0 +1,33 @@
+<div class="container-fluid">
+  <h1 class="h4 mb-4 fw-bold">Profil</h1>
+  @if (user(); as u) {
+    <div class="card border-0 shadow-sm card-hover" style="max-width: 420px;">
+      <div class="card-body text-center py-4">
+        <div class="profile-photo-wrap position-relative d-inline-block mb-3">
+          @if (u.profile_photo_url) {
+            <img [src]="u.profile_photo_url" alt="Photo de profil" class="rounded-circle" style="width: 96px; height: 96px; object-fit: cover;" />
+          } @else {
+            <div class="rounded-circle bg-primary text-white d-inline-flex align-items-center justify-content-center" style="width: 96px; height: 96px; font-size: 2.25rem;">
+              {{ (u.name || u.username).charAt(0) }}
+            </div>
+          }
+          <label class="btn btn-primary btn-sm position-absolute bottom-0 end-0 rounded-circle p-2 m-0" style="width: 36px; height: 36px;">
+            <i class="bi bi-camera-fill small"></i>
+            <input type="file" class="d-none" accept="image/*" (change)="onProfilePhotoChange($event)" [disabled]="profileLoading" />
+          </label>
+        </div>
+        @if (profileError) {
+          <div class="alert alert-danger small py-2">{{ profileError }}</div>
+        }
+        @if (profileLoading) {
+          <p class="small text-muted">Envoi en cours...</p>
+        }
+        <h2 class="h5 mb-1">{{ u.name }}</h2>
+        <p class="text-muted small mb-0">{{ u.username }}</p>
+        <p class="text-muted small mb-0">{{ u.email }}</p>
+        <span class="badge bg-primary mt-2">{{ u.role }}</span>
+        <p class="small text-muted mt-2 mb-0">La photo de profil est visible par votre médecin.</p>
+      </div>
+    </div>
+  }
+</div>

@@ -1,0 +1,45 @@
+<div class="container-fluid page-doctors">
+  <div class="page-header d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+    <div>
+      <h1 class="page-title"><i class="bi bi-person-badge-fill text-primary me-2"></i>Médecins</h1>
+      <p class="text-muted mb-0 small">Liste des médecins de l'établissement</p>
+    </div>
+  </div>
+
+  @if (error) {
+    <div class="alert alert-danger">{{ error }}</div>
+  }
+  @if (loading) {
+    <div class="card card-modern">
+      <div class="card-body text-center py-5">
+        <div class="spinner-border text-primary" role="status"></div>
+        <p class="mt-2 text-muted mb-0">Chargement...</p>
+      </div>
+    </div>
+  } @else if (doctors.length === 0) {
+    <div class="card card-modern">
+      <div class="card-body text-center py-5 text-muted">Aucun médecin enregistré.</div>
+    </div>
+  } @else {
+    <div class="row g-3">
+      @for (d of doctors; track d.id) {
+        <div class="col-sm-6 col-lg-4 col-xl-3">
+          <div class="card card-modern card-doctor h-100">
+            <div class="card-body text-center py-4">
+              <div class="doctor-avatar mb-3">
+                @if (d.profile_photo_url) {
+                  <img [src]="d.profile_photo_url" alt="" class="rounded-circle" />
+                } @else {
+                  <span class="rounded-circle avatar-placeholder">{{ (d.name || 'D').charAt(0) }}</span>
+                }
+              </div>
+              <h3 class="h6 fw-semibold mb-1">{{ d.name }}</h3>
+              <p class="text-muted small mb-0">{{ d.email }}</p>
+              <span class="badge bg-primary mt-2">Médecin</span>
+            </div>
+          </div>
+        </div>
+      }
+    </div>
+  }
+</div>

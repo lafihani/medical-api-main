@@ -1,0 +1,46 @@
+<div class="container-fluid">
+  <h1 class="h4 mb-4 fw-bold">Indicateurs de santé</h1>
+
+  @if (error) {
+    <div class="alert alert-danger">{{ error }}</div>
+  }
+  @if (loading) {
+    <div class="text-center py-5">
+      <div class="spinner-border text-primary" role="status"></div>
+      <p class="mt-2 text-muted">Chargement...</p>
+    </div>
+  } @else if (indicators.length === 0) {
+    <div class="card border-0 shadow-sm">
+      <div class="card-body text-center py-5 text-muted">Aucun indicateur.</div>
+    </div>
+  } @else {
+    <div class="card border-0 shadow-sm overflow-hidden">
+      <div class="table-responsive">
+        <table class="table table-hover mb-0">
+          <thead class="table-light">
+            <tr>
+              <th>Patient</th>
+              <th>Douleur</th>
+              <th>Température</th>
+              <th>Pansement</th>
+              <th>Date</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (h of indicators; track h.id) {
+              <tr>
+                <td>
+                  <a [routerLink]="['/patients', h.patient_id]" class="text-primary text-decoration-none">{{ h.patient?.user?.name ?? 'Patient #' + h.patient_id }}</a>
+                </td>
+                <td>{{ h.pain_level != null ? h.pain_level + '/10' : '—' }}</td>
+                <td>{{ h.temperature != null ? h.temperature + '°C' : '—' }}</td>
+                <td>{{ h.dressing_status ?? '—' }}</td>
+                <td>{{ h.recorded_at | date : 'short' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  }
+</div>

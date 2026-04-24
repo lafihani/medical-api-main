@@ -1,0 +1,97 @@
+<div class="public-wrap py-5 px-3">
+  @if (loading) {
+    <div class="text-center text-muted">Chargement du dossier…</div>
+  } @else if (error) {
+    <div class="alert alert-warning max-w mx-auto">{{ error }}</div>
+  } @else if (dossier) {
+    <div class="max-w mx-auto public-card card border-0 shadow-sm">
+      <div class="card-body p-4">
+        <h1 class="h5 fw-bold mb-3">Synthèse dossier patient</h1>
+        <p class="small text-muted mb-4">Accès via code QR — informations résumées.</p>
+
+        <section class="mb-3">
+          <h2 class="h6 fw-semibold">Identité & suivi</h2>
+          <p class="mb-1"><strong>Nom :</strong> {{ p.name }}</p>
+          <p class="mb-1"><strong>Âge / genre :</strong> {{ p.age }} · {{ p.gender }}</p>
+          @if (p.prescribed_treatment) {
+            <p class="mb-1"><strong>Traitement :</strong> {{ p.prescribed_treatment }}</p>
+          }
+          @if (p.diagnosis) {
+            <p class="mb-0"><strong>Diagnostic :</strong> {{ p.diagnosis }}</p>
+          }
+        </section>
+
+        @if (p.admission_at || p.discharge_at) {
+          <section class="mb-3">
+            <h2 class="h6 fw-semibold">Entrée / sortie</h2>
+            <p class="mb-1"><strong>Entrée :</strong> {{ p.admission_at || '—' }}</p>
+            <p class="mb-0"><strong>Sortie :</strong> {{ p.discharge_at || '—' }}</p>
+          </section>
+        }
+
+        @if (dossier.appointments.length > 0) {
+          <section class="mb-3">
+            <h2 class="h6 fw-semibold">Rendez-vous / interventions</h2>
+            <ul class="list-unstyled small mb-0">
+              @for (a of dossier.appointments; track $index) {
+                <li class="mb-2 border-bottom pb-2">
+                  <strong>{{ a.operation_type }}</strong>
+                  @if (a.operation_date) {
+                    <span class="text-muted"> — {{ a.operation_date }}</span>
+                  }
+                  @if (a.doctor_name) {
+                    <br /><span class="text-muted">Médecin : {{ a.doctor_name }}</span>
+                  }
+                </li>
+              }
+            </ul>
+          </section>
+        }
+
+        @if (dossier.recent_indicators.length > 0) {
+          <section class="mb-3">
+            <h2 class="h6 fw-semibold">Indicateurs récents</h2>
+            <ul class="list-unstyled small mb-0">
+              @for (i of dossier.recent_indicators; track $index) {
+                <li>
+                  Douleur {{ i.pain_level ?? '—' }}/10 · Temp. {{ i.temperature ?? '—' }} °C
+                  @if (i.recorded_at) {
+                    <span class="text-muted"> ({{ i.recorded_at }})</span>
+                  }
+                </li>
+              }
+            </ul>
+          </section>
+        }
+
+        @if ((dossier.lab_documents ?? []).length > 0) {
+          <section class="mb-3">
+            <h2 class="h6 fw-semibold">Analyses (PDF)</h2>
+            <ul class="list-unstyled small mb-0">
+              @for (d of (dossier.lab_documents ?? []); track d.id) {
+                <li class="d-flex align-items-center justify-content-between gap-2 border-bottom py-2">
+                  <div class="me-2">
+                    <div class="fw-semibold">{{ d.title }}</div>
+                    <div class="text-muted">{{ d.created_at || '' }}</div>
+                  </div>
+                  <a class="btn btn-sm btn-outline-primary" [href]="d.download_url" target="_blank" rel="noopener">
+                    Télécharger
+                  </a>
+                </li>
+              }
+            </ul>
+          </section>
+        } @else {
+          <section class="mb-3">
+            <h2 class="h6 fw-semibold">Analyses (PDF)</h2>
+            <p class="small text-muted mb-0">Aucune analyse disponible.</p>
+          </section>
+        }
+
+        <p class="small text-danger mb-0" [class.invisible]="dossier.active_alerts_count === 0">
+          Alertes actives : {{ dossier.active_alerts_count }}
+        </p>
+      </div>
+    </div>
+  }
+</div>

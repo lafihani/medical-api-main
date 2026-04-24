@@ -1,0 +1,39 @@
+<div class="container-fluid">
+  <h1 class="h4 mb-4 fw-bold">Alertes</h1>
+
+  @if (error) {
+    <div class="alert alert-danger">{{ error }}</div>
+  }
+  @if (loading) {
+    <div class="text-center py-5">
+      <div class="spinner-border text-primary" role="status"></div>
+      <p class="mt-2 text-muted">Chargement...</p>
+    </div>
+  } @else if (alerts.length === 0) {
+    <div class="card border-0 shadow-sm">
+      <div class="card-body text-center py-5 text-muted">Aucune alerte.</div>
+    </div>
+  } @else {
+    <div class="row g-3">
+      @for (a of alerts; track a.id) {
+        <div class="col-12 col-md-6 col-lg-4">
+          <div class="card border-0 shadow-sm h-100" [class.border-start]="a.status !== 'acknowledged'" [class.border-4]="a.status !== 'acknowledged'" [class.border-warning]="a.status !== 'acknowledged'">
+            <div class="card-body">
+              <p class="card-text mb-2">{{ a.message }}</p>
+              <p class="small text-muted mb-2">
+                Patient:
+                <a [routerLink]="['/', portal.seg(), 'patients', a.patient_id]" class="text-primary">{{
+                  a.patient?.user?.name ?? '#' + a.patient_id
+                }}</a>
+                · Statut: <span class="badge" [class.bg-success]="a.status === 'acknowledged'" [class.bg-warning]="a.status !== 'acknowledged'">{{ a.status }}</span>
+              </p>
+              @if (a.status !== 'acknowledged') {
+                <button type="button" class="btn btn-sm btn-outline-primary" (click)="acknowledge(a.id)">Marquer comme lu</button>
+              }
+            </div>
+          </div>
+        </div>
+      }
+    </div>
+  }
+</div>

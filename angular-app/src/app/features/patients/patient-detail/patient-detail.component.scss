@@ -1,0 +1,176 @@
+.wound-photo {
+  max-height: 180px;
+  object-fit: cover;
+}
+
+.avatar-wrap {
+  .avatar-img {
+    width: 64px;
+    height: 64px;
+    object-fit: cover;
+  }
+}
+
+.patient-detail {
+  .toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1.25rem;
+
+    .back-link {
+      color: #1976d2;
+      text-decoration: none;
+      font-size: 0.9rem;
+
+      &:hover {
+        text-decoration: underline;
+      }
+    }
+
+    .btn-suivi {
+      padding: 0.5rem 1rem;
+      background: #2e7d32;
+      color: white;
+      border-radius: 8px;
+      text-decoration: none;
+      font-size: 0.9rem;
+
+      &:hover {
+        background: #1b5e20;
+      }
+    }
+
+    .btn-primary {
+      padding: 0.5rem 1rem;
+      background: #1976d2;
+      color: white;
+      border-radius: 8px;
+      text-decoration: none;
+      font-size: 0.9rem;
+
+      &:hover {
+        background: #1565c0;
+      }
+    }
+  }
+
+  .alert-error {
+    background: #ffebee;
+    color: #c62828;
+    padding: 0.75rem;
+    border-radius: 8px;
+    margin-bottom: 1rem;
+  }
+
+  .card {
+    background: white;
+    border-radius: 10px;
+    padding: 1.25rem;
+    margin-bottom: 1rem;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+
+    h2 {
+      margin: 0 0 1rem;
+      font-size: 1rem;
+      color: #555;
+      font-weight: 600;
+    }
+  }
+
+  .main-card .card-header {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 1rem;
+
+    .avatar {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      background: #1976d2;
+      color: white;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.5rem;
+      font-weight: 600;
+    }
+
+    h1 {
+      margin: 0 0 0.25rem;
+      font-size: 1.35rem;
+      color: #333;
+    }
+
+    .meta,
+    .email {
+      margin: 0;
+      font-size: 0.9rem;
+      color: #666;
+    }
+  }
+
+  .section {
+    margin-top: 1rem;
+    padding-top: 1rem;
+    border-top: 1px solid #eee;
+  }
+
+  .list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+
+    li {
+      padding: 0.5rem 0;
+      border-bottom: 1px solid #eee;
+
+      &:last-child {
+        border-bottom: none;
+      }
+    }
+
+    .date {
+      font-size: 0.85rem;
+      color: #888;
+      margin-left: 0.5rem;
+    }
+
+    .notes {
+      margin: 0.25rem 0 0;
+      font-size: 0.9rem;
+      color: #666;
+    }
+
+    &.indicators li {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem 1rem;
+    }
+
+    .alert-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+
+      .msg {
+        flex: 1;
+      }
+
+      .status {
+        font-size: 0.75rem;
+        color: #f57c00;
+        text-transform: uppercase;
+
+        &.ack {
+          color: #388e3c;
+        }
+      }
+    }
+  }
+
+  .alerts-card {
+    border-left: 4px solid #ff9800;
+  }
+}

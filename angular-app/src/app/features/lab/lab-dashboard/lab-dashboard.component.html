@@ -1,0 +1,65 @@
+<div class="lab-dash">
+  <div class="lab-dash-hero mb-4">
+    <h1 class="lab-dash-title">Espace laboratoire</h1>
+    <p class="lab-dash-sub text-muted mb-0">Envoyez les résultats d’analyses au dossier patient au format PDF.</p>
+  </div>
+
+  @if (error) {
+    <div class="alert alert-danger">{{ error }}</div>
+  }
+
+  @if (loading) {
+    <div class="text-center py-5">
+      <div class="spinner-border text-primary" role="status"></div>
+    </div>
+  } @else {
+    <div class="row g-3 mb-4">
+      <div class="col-md-4">
+        <div class="stat-tile stat-tile-teal">
+          <span class="stat-label">Patients référencés</span>
+          <span class="stat-value">{{ patientsCount }}</span>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="stat-tile stat-tile-amber">
+          <span class="stat-label">Analyses envoyées</span>
+          <span class="stat-value">{{ documentsCount }}</span>
+        </div>
+      </div>
+      <div class="col-md-4 d-flex align-items-stretch">
+        <a [routerLink]="['/', portal.seg(), 'documents', 'new']" class="cta-tile w-100 text-decoration-none">
+          <i class="bi bi-file-earmark-arrow-up-fill"></i>
+          <span>Nouveau PDF patient</span>
+        </a>
+      </div>
+    </div>
+
+    <div class="mb-4">
+      <app-patient-qr-widget />
+    </div>
+
+    <div class="card border-0 shadow-sm lab-card">
+      <div class="card-header bg-transparent border-0 py-3 d-flex justify-content-between align-items-center">
+        <h2 class="h6 mb-0 fw-semibold">Derniers envois</h2>
+        <a [routerLink]="['/', portal.seg(), 'documents']" class="btn btn-sm btn-outline-primary">Tout voir</a>
+      </div>
+      <div class="card-body pt-0">
+        @if (recent.length === 0) {
+          <p class="text-muted small mb-0">Aucun document encore. Utilisez « Nouveau PDF patient ».</p>
+        } @else {
+          <ul class="list-group list-group-flush">
+            @for (d of recent; track d.id) {
+              <li class="list-group-item d-flex justify-content-between align-items-center px-0 border-start-0 border-end-0">
+                <div>
+                  <span class="fw-medium">{{ d.title }}</span>
+                  <span class="text-muted small d-block">{{ d.original_filename }} · {{ d.created_at | date: 'short' }}</span>
+                </div>
+                <a [routerLink]="['/', portal.seg(), 'patients']" class="btn btn-sm btn-link">Patients</a>
+              </li>
+            }
+          </ul>
+        }
+      </div>
+    </div>
+  }
+</div>

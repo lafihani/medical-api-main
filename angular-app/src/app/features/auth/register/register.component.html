@@ -1,0 +1,93 @@
+<div class="auth-page register-page" [class.rtl]="translate.isRtl()">
+  <div class="auth-lang">
+    @for (loc of translate.supportedLocales; track loc.code) {
+      <button type="button" class="lang-btn" [class.active]="translate.current() === loc.code" (click)="translate.use(loc.code)">{{ loc.label }}</button>
+    }
+  </div>
+
+  <div class="auth-split">
+    <!-- Form section -->
+    <div class="auth-form-section">
+      <div class="auth-form-wrapper auth-form-wrapper-register">
+        <div class="auth-brand-mobile">
+          <i class="bi bi-person-plus-fill"></i>
+          <span>{{ 'Clinova' | translate }}</span>
+        </div>
+        <h1 class="auth-title">{{ 'REGISTER' | translate }}</h1>
+        <p class="auth-subtitle">{{ 'Create Profile' | translate }}</p>
+
+        <form [formGroup]="form" (ngSubmit)="submit()" class="auth-form auth-form-register">
+          @if (error) {
+            <div class="auth-error">
+              <i class="bi bi-exclamation-circle"></i>
+              <span>{{ error }}</span>
+            </div>
+          }
+          <div class="form-grid">
+            <div class="input-group-auth">
+              <i class="bi bi-person-badge input-icon"></i>
+              <input id="name" type="text" formControlName="name" class="input-auth" [placeholder]="'Full_Name' | translate" />
+            </div>
+            <div class="input-group-auth">
+              <i class="bi bi-person input-icon"></i>
+              <input id="username" type="text" formControlName="username" class="input-auth" [placeholder]="'User_Name' | translate" />
+            </div>
+          </div>
+          <div class="input-group-auth">
+            <i class="bi bi-envelope input-icon"></i>
+            <input id="email" type="email" formControlName="email" class="input-auth" [placeholder]="'Email' | translate" />
+          </div>
+          <div class="form-grid">
+            <div class="input-group-auth">
+              <i class="bi bi-lock input-icon"></i>
+              <input id="password" type="password" formControlName="password" class="input-auth" [placeholder]="'Password' | translate" />
+            </div>
+            <div class="input-group-auth">
+              <i class="bi bi-lock-fill input-icon"></i>
+              <input id="password_confirmation" type="password" formControlName="password_confirmation" class="input-auth" [placeholder]="'Confirm_Password' | translate" />
+            </div>
+          </div>
+          @if (form.hasError('mismatch') && form.get('password_confirmation')?.touched) {
+            <p class="text-danger small">{{ 'Password_Mismatch' | translate }}</p>
+          }
+          <div class="input-group-auth">
+            <i class="bi bi-person-gear input-icon"></i>
+            <select id="role" formControlName="role" class="input-auth input-select">
+              @for (r of roles; track r.value) {
+                <option [value]="r.value">{{ ('Role ' + r.value.toUpperCase()) | translate }}</option>
+              }
+            </select>
+          </div>
+          <button type="submit" class="btn-auth-submit" [disabled]="loading">
+            @if (loading) {
+              <span class="spinner"></span>
+            }
+            <span [class.hidden]="loading">{{ 'SIGN_UP' | translate }}</span>
+          </button>
+        </form>
+
+        <p class="auth-footer">
+          {{ 'Already_Registered' | translate }}
+          <a routerLink="/login" class="auth-link">{{ 'SIGN_IN' | translate }}</a>
+        </p>
+      </div>
+    </div>
+
+    <!-- Visual section -->
+    <div class="auth-visual auth-visual-register">
+      <div class="auth-visual-content">
+        <div class="visual-icon">
+          <i class="bi bi-person-plus-fill"></i>
+        </div>
+        <h2>{{ 'CREATE_PROFILE' | translate }}</h2>
+        <h1>{{ 'Clinova' | translate }}</h1>
+        <p>{{ 'Santé • Bien-être • Innovation' | translate }}</p>
+        <div class="visual-shapes">
+          <span class="shape shape-1"></span>
+          <span class="shape shape-2"></span>
+          <span class="shape shape-3"></span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

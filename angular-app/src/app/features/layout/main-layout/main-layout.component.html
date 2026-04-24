@@ -1,0 +1,180 @@
+<div
+  class="app-shell"
+  [class.dark-mode]="theme.isDark()"
+  [class.rtl]="translate.isRtl()"
+  [class.portal-admin]="portal.seg() === 'admin'"
+  [class.portal-doctor]="portal.seg() === 'doctor'"
+  [class.portal-nurse]="portal.seg() === 'nurse'"
+  [class.portal-lab]="portal.seg() === 'lab'"
+  [class.portal-accountant]="portal.seg() === 'accountant'"
+>
+  <aside class="sidebar" [class.sidebar-open]="sidebarOpen()">
+    <div class="sidebar-brand">
+      @switch (portal.seg()) {
+        @case ('admin') {
+          <i class="bi bi-shield-lock-fill"></i>
+        }
+        @case ('doctor') {
+          <i class="bi bi-heart-pulse-fill"></i>
+        }
+        @case ('nurse') {
+          <i class="bi bi-bandaid-fill"></i>
+        }
+        @case ('lab') {
+          <i class="bi bi-droplet-half"></i>
+        }
+        @case ('accountant') {
+          <i class="bi bi-calculator-fill"></i>
+        }
+      }
+      <div class="sidebar-brand-text-wrap">
+        <span class="sidebar-brand-text">{{ 'Clinova' | translate }}</span>
+        <span class="sidebar-portal-badge">{{ portalLabel() }}</span>
+      </div>
+    </div>
+    <div class="sidebar-menu">
+      <a [routerLink]="['/', portal.seg(), 'dashboard']" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }" class="nav-item">
+        <i class="bi bi-grid-1x2-fill"></i>
+        <span>{{ 'DASHBOARD' | translate }}</span>
+      </a>
+      <a [routerLink]="['/', portal.seg(), 'patients']" routerLinkActive="active" class="nav-item">
+        <i class="bi bi-people-fill"></i>
+        <span>{{ 'PATIENTS' | translate }}</span>
+      </a>
+
+      @if (portal.seg() === 'accountant') {
+        <a [routerLink]="['/', portal.seg(), 'inventory']" routerLinkActive="active" class="nav-item">
+          <i class="bi bi-box-seam"></i>
+          <span>{{ 'INVENTORY' | translate }}</span>
+        </a>
+      }
+
+      @if (portal.seg() === 'lab') {
+        <a [routerLink]="['/', portal.seg(), 'notifications']" routerLinkActive="active" class="nav-item">
+          <i class="bi bi-bell-fill"></i>
+          <span>{{ 'NOTIFICATIONS' | translate }}</span>
+        </a>
+        <a [routerLink]="['/', portal.seg(), 'appointments']" routerLinkActive="active" class="nav-item">
+          <i class="bi bi-calendar-check"></i>
+          <span>{{ 'LAB APPOINTMENTS' | translate }}</span>
+        </a>
+        <a [routerLink]="['/', portal.seg(), 'documents', 'new']" routerLinkActive="active" class="nav-item">
+          <i class="bi bi-file-earmark-arrow-up-fill"></i>
+          <span>{{ 'LAB SEND PDF' | translate }}</span>
+        </a>
+        <a [routerLink]="['/', portal.seg(), 'documents']" routerLinkActive="active" class="nav-item">
+          <i class="bi bi-folder2-open"></i>
+          <span>{{ 'LAB MY PDFS' | translate }}</span>
+        </a>
+      }
+
+      @if (portal.seg() === 'admin' || portal.seg() === 'doctor') {
+        <a [routerLink]="['/', portal.seg(), 'doctors']" routerLinkActive="active" class="nav-item">
+          <i class="bi bi-person-badge-fill"></i>
+          <span>{{ 'DOCTORS' | translate }}</span>
+        </a>
+        <a [routerLink]="['/', portal.seg(), 'reports']" routerLinkActive="active" class="nav-item">
+          <i class="bi bi-file-earmark-medical-fill"></i>
+          <span>{{ 'REPORTS' | translate }}</span>
+        </a>
+      }
+
+      @if (portal.seg() === 'doctor') {
+        <a [routerLink]="['/', portal.seg(), 'messages']" routerLinkActive="active" class="nav-item">
+          <i class="bi bi-chat-dots-fill"></i>
+          <span>{{ 'MESSAGES' | translate }}</span>
+        </a>
+      }
+
+      @if (portal.seg() === 'admin' || portal.seg() === 'doctor' || portal.seg() === 'nurse') {
+        <a [routerLink]="['/', portal.seg(), 'notifications']" routerLinkActive="active" class="nav-item nav-item-notifications">
+          <i class="bi bi-bell-fill"></i>
+          <span>{{ 'NOTIFICATIONS' | translate }}</span>
+          @if (alertsCount() > 0) {
+            <span class="badge-pill">{{ alertsCount() }}</span>
+          }
+        </a>
+      }
+
+      <a [routerLink]="['/', portal.seg(), 'settings']" routerLinkActive="active" class="nav-item">
+        <i class="bi bi-gear-fill"></i>
+        <span>{{ 'SETTINGS' | translate }}</span>
+      </a>
+
+      @if (portal.seg() === 'admin') {
+        <a [routerLink]="['/', portal.seg(), 'payments']" routerLinkActive="active" class="nav-item">
+          <i class="bi bi-cash-coin"></i>
+          <span>{{ 'PAYMENTS ADMIN' | translate }}</span>
+        </a>
+        <a [routerLink]="['/', portal.seg(), 'users']" routerLinkActive="active" class="nav-item">
+          <i class="bi bi-person-gear"></i>
+          <span>{{ 'USERS' | translate }}</span>
+        </a>
+      }
+    </div>
+    <div class="sidebar-footer">
+      <button type="button" class="btn-sidebar-toggle d-md-none" (click)="toggleSidebar()" aria-label="Fermer le menu">
+        <i class="bi bi-x-lg"></i>
+      </button>
+    </div>
+  </aside>
+
+  @if (sidebarOpen()) {
+    <div class="sidebar-overlay d-md-none" (click)="toggleSidebar()" aria-hidden="true"></div>
+  }
+
+  <div class="main-wrapper">
+    <header class="navbar-top">
+      <button type="button" class="btn-sidebar-toggle d-md-none me-2" (click)="toggleSidebar()" aria-label="Menu">
+        <i class="bi bi-list"></i>
+      </button>
+      <div class="navbar-search flex-grow-1 mx-3">
+        <i class="bi bi-search"></i>
+        <input type="search" class="form-control" [placeholder]="'SEARCH_PLACEHOLDER' | translate" [(ngModel)]="searchQuery" (keydown.enter)="onSearch()" />
+      </div>
+      <div class="navbar-actions d-flex align-items-center gap-2">
+        @if (portal.seg() === 'admin' || portal.seg() === 'doctor' || portal.seg() === 'nurse') {
+          <a [routerLink]="['/', portal.seg(), 'notifications']" class="btn-icon btn-icon-notifications" title="Notifications">
+            <i class="bi bi-bell-fill"></i>
+            @if (alertsCount() > 0) {
+              <span class="badge-dot">{{ alertsCount() > 9 ? '9+' : alertsCount() }}</span>
+            }
+          </a>
+        }
+        <div class="dropdown dropdown-profile" #profileDrop>
+          <button type="button" class="btn-profile" (click)="toggleProfileMenu()" [attr.aria-expanded]="profileMenuOpen()">
+            @if (user()?.profile_photo_url) {
+              <img [src]="user()?.profile_photo_url" alt="" class="avatar-sm" />
+            } @else {
+              <span class="avatar-placeholder">{{ (user()?.name ?? 'U').charAt(0) }}</span>
+            }
+            <span class="d-none d-sm-inline ms-2">{{ user()?.name ?? user()?.username }}</span>
+            <i class="bi bi-chevron-down ms-1 small"></i>
+          </button>
+          @if (profileMenuOpen()) {
+            <ul class="dropdown-menu dropdown-menu-end shadow-lg show" (click)="closeProfileMenu()">
+              <li><a class="dropdown-item" [routerLink]="['/', portal.seg(), 'profile']"><i class="bi bi-person me-2"></i>{{ 'PROFILE' | translate }}</a></li>
+              <li><hr class="dropdown-divider" /></li>
+              <li class="dropdown-item-lang">
+                @for (loc of translate.supportedLocales; track loc.code) {
+                  <button type="button" class="dropdown-item py-1" [class.active]="translate.current() === loc.code" (click)="translate.use(loc.code)">
+                    {{ loc.label }}
+                  </button>
+                }
+              </li>
+              <li><hr class="dropdown-divider" /></li>
+              <li><button type="button" class="dropdown-item text-danger" (click)="logout(); closeProfileMenu()"><i class="bi bi-box-arrow-right me-2"></i>{{ 'LOGOUT' | translate }}</button></li>
+            </ul>
+          }
+        </div>
+        <button type="button" class="btn-icon" [class.active]="theme.isDark()" (click)="theme.toggleDark()" [attr.aria-pressed]="theme.isDark()" title="Mode sombre">
+          <i class="bi" [class.bi-moon-stars-fill]="!theme.isDark()" [class.bi-sun-fill]="theme.isDark()"></i>
+        </button>
+      </div>
+    </header>
+
+    <main class="main-content">
+      <router-outlet></router-outlet>
+    </main>
+  </div>
+</div>

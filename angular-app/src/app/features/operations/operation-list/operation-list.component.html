@@ -1,0 +1,46 @@
+<div class="container-fluid">
+  <h1 class="h4 mb-4 fw-bold">Opérations</h1>
+
+  @if (error) {
+    <div class="alert alert-danger">{{ error }}</div>
+  }
+  @if (loading) {
+    <div class="text-center py-5">
+      <div class="spinner-border text-primary" role="status"></div>
+      <p class="mt-2 text-muted">Chargement...</p>
+    </div>
+  } @else if (operations.length === 0) {
+    <div class="card border-0 shadow-sm">
+      <div class="card-body text-center py-5 text-muted">Aucune opération.</div>
+    </div>
+  } @else {
+    <div class="card border-0 shadow-sm overflow-hidden">
+      <div class="table-responsive">
+        <table class="table table-hover mb-0">
+          <thead class="table-light">
+            <tr>
+              <th>Type</th>
+              <th>Date</th>
+              <th>Patient</th>
+              <th>Médecin</th>
+              <th>Notes</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (op of operations; track op.id) {
+              <tr>
+                <td>{{ op.operation_type }}</td>
+                <td>{{ op.operation_date | date : 'shortDate' }}</td>
+                <td>
+                  <a [routerLink]="['/patients', op.patient_id]" class="text-primary text-decoration-none">{{ op.patient?.user?.name ?? 'Patient #' + op.patient_id }}</a>
+                </td>
+                <td>{{ op.doctor?.name ?? '—' }}</td>
+                <td class="text-muted">{{ op.notes ?? '—' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  }
+</div>
