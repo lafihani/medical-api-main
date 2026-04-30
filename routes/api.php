@@ -18,6 +18,10 @@ use App\Http\Controllers\LabAppointmentController;
 use App\Http\Controllers\InventoryMovementController;
 use App\Http\Controllers\DoctorAvailabilityController;
 use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\NotificationStreamController;
+use App\Http\Controllers\SpecialistAppointmentController;
+use App\Http\Controllers\NursingNoteController;
+use App\Http\Controllers\PatientBillingItemController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -37,6 +41,8 @@ Route::post('/auth/register', [AuthController::class, 'register']);
 Route::post('/auth/login', [AuthController::class, 'login']);
 Route::get('/public/patient-dossier/{token}', [PublicPatientDossierController::class, 'show']);
 Route::get('/public/patient-dossier/{token}/lab-documents/{id}/download', [PublicPatientDossierController::class, 'downloadLabDocument']);
+// SSE notifications stream: EventSource ne supporte pas Authorization header → JWT via query (?token=...)
+Route::get('notifications/stream', [NotificationStreamController::class, 'stream']);
 
 // Protected routes
 Route::middleware('auth:api')->group(function () {
@@ -60,6 +66,7 @@ Route::middleware('auth:api')->group(function () {
     Route::get('/dashboard/stats', [DashboardController::class, 'stats']);
     Route::get('/dashboard/chart-data', [DashboardController::class, 'chartData']);
     Route::get('/dashboard/recent-appointments', [DashboardController::class, 'recentAppointments']);
+    Route::get('/dashboard/nurses', [DashboardController::class, 'nurses']);
     Route::get('/dashboard/admissions-stats', [DashboardController::class, 'admissionsStats']);
     Route::get('/dashboard/financial-overview', [DashboardController::class, 'financialOverview']);
     Route::get('/doctors', [DashboardController::class, 'doctors']);
@@ -68,6 +75,8 @@ Route::middleware('auth:api')->group(function () {
     Route::get('patients/users-for-assignment', [PatientController::class, 'usersForAssignment']);
     Route::apiResource('patients', PatientController::class);
     Route::post('patients/{id}/urgent-notify', [PatientController::class, 'urgentNotify']);
+    Route::post('patients/{id}/notify-staff', [PatientController::class, 'notifyStaffAboutPatient']);
+    Route::post('patients/{id}/notify-doctor', [PatientController::class, 'notifyStaffAboutPatient']);
 
     // Operation routes
     Route::apiResource('operations', OperationController::class);
@@ -107,6 +116,17 @@ Route::middleware('auth:api')->group(function () {
     Route::patch('lab-appointments/{id}', [LabAppointmentController::class, 'update']);
     Route::post('lab-appointments/{id}/cancel', [LabAppointmentController::class, 'cancel']);
 
+    // Rendez-vous spécialiste (secrétaire/admin : création/gestion ; patient : lecture)
+    Route::get('specialist-appointments', [SpecialistAppointmentController::class, 'index']);
+    Route::post('specialist-appointments', [SpecialistAppointmentController::class, 'store']);
+    Route::patch('specialist-appointments/{id}', [SpecialistAppointmentController::class, 'update']);
+    Route::post('specialist-appointments/{id}/cancel', [SpecialistAppointmentController::class, 'cancel']);
+
+    // Observations infirmières + signalement urgent
+    Route::get('patients/{patientId}/nursing-notes', [NursingNoteController::class, 'index']);
+    Route::post('patients/{patientId}/nursing-notes', [NursingNoteController::class, 'store']);
+    Route::post('patients/{patientId}/nursing-notes/signal-urgent', [NursingNoteController::class, 'signalUrgent']);
+
     // Mouvements stock / matériel (admin : écriture ; comptable : lecture)
     Route::get('inventory-movements', [InventoryMovementController::class, 'index']);
     Route::post('inventory-movements', [InventoryMovementController::class, 'store']);
@@ -121,4 +141,7 @@ Route::middleware('auth:api')->group(function () {
     Route::get('payments', [PaymentController::class, 'index']);
     Route::post('payments', [PaymentController::class, 'store']);
     Route::get('payments/{id}/receipt', [PaymentController::class, 'receipt']);
+
+    // Bilan automatique (actes facturables)
+    Route::post('patients/{patientId}/billing/items', [PatientBillingItemController::class, 'store']);
 });

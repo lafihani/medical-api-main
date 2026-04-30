@@ -3,8 +3,23 @@
     <a [routerLink]="['/', portal.seg(), 'patients']" class="btn btn-outline-secondary btn-sm">← Liste des patients</a>
   </div>
 
-  <h1 class="h4 mb-4 fw-bold">{{ isEdit ? 'Modifier les coordonnées' : 'Nouveau patient (administration)' }}</h1>
-  <p class="text-muted small mb-4">Enregistrement des coordonnées et du compte mobile. L’état médical est renseigné par le médecin dans le suivi patient.</p>
+  <h1 class="h4 mb-4 fw-bold">
+    @if (isEdit) {
+      Modifier les coordonnées
+    } @else if (auth.hasRole('Secretary')) {
+      Nouveau patient (secrétariat)
+    } @else {
+      Nouveau patient (administration)
+    }
+  </h1>
+  @if (auth.hasRole('Secretary') && !isEdit) {
+    <div class="alert alert-info small mb-4">
+      Saisissez les <strong>coordonnées du patient</strong> (identité, téléphone, adresse, chambre, etc.) puis enregistrez.
+      À la création, l’<strong>administrateur</strong> est automatiquement informé pour <strong>assigner un médecin et une infirmière</strong> au dossier.
+    </div>
+  } @else {
+    <p class="text-muted small mb-4">Enregistrement des coordonnées et du compte mobile. L’état médical est renseigné par le médecin dans le suivi patient.</p>
+  }
 
   @if (error) {
     <div class="alert alert-danger" style="white-space: pre-line">{{ error }}</div>
@@ -40,21 +55,29 @@
           <p class="text-muted small mb-3">
             Le même dossier est visible sur le mobile dès que le patient se connecte avec ce compte (API partagée).
           </p>
-          <div class="mb-3">
-            <label class="form-label d-block">Compte pour l’application mobile</label>
-            <div class="form-check">
-              <input class="form-check-input" type="radio" name="creationMode" id="modeExisting"
-                [checked]="creationMode === 'existing'"
-                (change)="setCreationMode('existing')" />
-              <label class="form-check-label" for="modeExisting">Lier un compte déjà créé (ex. inscription sur le téléphone)</label>
+          @if (canCreateMobileAccount()) {
+            <div class="mb-3">
+              <label class="form-label d-block">Compte pour l’application mobile</label>
+              <div class="form-check">
+                <input class="form-check-input" type="radio" name="creationMode" id="modeExisting"
+                  [checked]="creationMode === 'existing'"
+                  [disabled]="usersLoaded && users.length === 0"
+                  (change)="setCreationMode('existing')" />
+                <label class="form-check-label" [class.text-muted]="usersLoaded && users.length === 0" for="modeExisting">
+                  Lier un compte déjà créé (ex. inscription sur le téléphone)
+                  @if (usersLoaded && users.length === 0) {
+                    <span class="text-warning"> — indisponible tant qu’aucun compte libre n’existe</span>
+                  }
+                </label>
+              </div>
+              <div class="form-check">
+                <input class="form-check-input" type="radio" name="creationMode" id="modeNew"
+                  [checked]="creationMode === 'new'"
+                  (change)="setCreationMode('new')" />
+                <label class="form-check-label" for="modeNew">Créer le compte patient maintenant (identifiant + mot de passe pour le mobile)</label>
+              </div>
             </div>
-            <div class="form-check">
-              <input class="form-check-input" type="radio" name="creationMode" id="modeNew"
-                [checked]="creationMode === 'new'"
-                (change)="setCreationMode('new')" />
-              <label class="form-check-label" for="modeNew">Créer le compte patient maintenant (identifiant + mot de passe pour le mobile)</label>
-            </div>
-          </div>
+          }
 
           @if (creationMode === 'existing') {
             <div class="mb-3">
@@ -65,13 +88,15 @@
                   <option [ngValue]="u.id">{{ u.name }} ({{ u.username }})</option>
                 }
               </select>
-              @if (users.length === 0) {
-                <p class="form-text text-warning">Aucun compte disponible : utilisez « Créer le compte patient » ou faites d’abord s’inscrire le patient sur le mobile.</p>
-              } @else {
+              @if (usersLoaded && users.length === 0) {
+                <p class="form-text text-warning mb-0">
+                  Aucun compte patient libre pour l’instant. Utilisez l’option <strong>« Créer le compte patient maintenant »</strong> ci-dessus pour enregistrer le dossier avec identifiant et mot de passe mobile, ou attendez qu’un patient s’inscrive depuis l’application.
+                </p>
+              } @else if (users.length > 0) {
                 <p class="form-text">Sélectionnez le compte à associer au dossier patient.</p>
               }
-              @if (form.get('user_id')?.invalid && form.get('user_id')?.touched) {
-                <div class="invalid-feedback d-block">Veuillez sélectionner un utilisateur.</div>
+              @if (usersLoaded && users.length > 0 && form.get('user_id')?.invalid && form.get('user_id')?.touched) {
+                <div class="invalid-feedback d-block">Veuillez sélectionner un utilisateur dans la liste.</div>
               }
             </div>
           } @else {
@@ -84,7 +109,7 @@
               </div>
               <div class="mb-2">
                 <label class="form-label small" for="nu_username">Identifiant de connexion</label>
-                <input id="nu_username" type="text" class="form-control form-control-sm" formControlName="username" autocomplete="username" />
+                <input id="nu_username" type="text" class="form-control form-control-sm" formControlName="username" autocomplete="username" placeholder="Optionnel (auto-généré si vide)" />
               </div>
               <div class="mb-2">
                 <label class="form-label small" for="nu_email">E-mail</label>
@@ -93,7 +118,7 @@
               <div class="mb-2">
                 <label class="form-label small" for="nu_password">Mot de passe</label>
                 <input id="nu_password" type="password" class="form-control form-control-sm" formControlName="password" autocomplete="new-password" />
-                <p class="form-text mb-0">Min. 8 caractères, une lettre et un chiffre.</p>
+                <p class="form-text mb-0">Optionnel : si vide, le mot de passe est auto-généré. Sinon : min. 8 caractères, une lettre et un chiffre.</p>
               </div>
               <div class="mb-0">
                 <label class="form-label small" for="nu_password2">Confirmation</label>
@@ -120,8 +145,13 @@
         </div>
         <div class="row g-3 mt-0">
           <div class="col-md-4">
-            <label for="age" class="form-label">Âge</label>
-            <input id="age" type="number" formControlName="age" class="form-control" placeholder="Âge" />
+            <label for="birth_date" class="form-label">Date de naissance</label>
+            <input id="birth_date" type="date" formControlName="birth_date" class="form-control" />
+          </div>
+          <div class="col-md-4">
+            <label for="admission_at" class="form-label">Date d’entrée à la clinique</label>
+            <input id="admission_at" type="date" formControlName="admission_at" class="form-control" />
+            <div class="form-text">Optionnel : à renseigner à l’admission.</div>
           </div>
           <div class="col-md-4">
             <label for="gender" class="form-label">Genre</label>
@@ -136,6 +166,13 @@
             <input id="phone" type="text" formControlName="phone" class="form-control" placeholder="Numéro de téléphone" />
           </div>
         </div>
+        <div class="row g-3 mt-0">
+          <div class="col-md-4">
+            <label for="chamber_number" class="form-label">N° de chambre</label>
+            <input id="chamber_number" type="text" formControlName="chamber_number" class="form-control" placeholder="Ex. 12B" maxlength="50" />
+            <p class="form-text mb-0">Affiché sur les tableaux de bord médecin et infirmier.</p>
+          </div>
+        </div>
         <div class="mb-0 mt-3">
           <label for="address" class="form-label">Adresse</label>
           <textarea id="address" formControlName="address" class="form-control" rows="2" placeholder="Adresse postale"></textarea>
@@ -143,31 +180,45 @@
       </div>
     </div>
 
-    <!-- Opération -->
-    <div class="card border-0 shadow-sm mb-4">
-      <div class="card-header bg-white py-3">
-        <h2 class="h6 mb-0 fw-semibold">Opération</h2>
-      </div>
-      <div class="card-body p-4" [formGroup]="operationForm">
-        <div class="row g-3">
-          <div class="col-md-6">
-            <label for="operation_type" class="form-label">Type d'opération</label>
-            <input id="operation_type" type="text" formControlName="operation_type" class="form-control" placeholder="Ex. Chirurgie cardiaque" />
+    @if (canScheduleOperationOnPatientForm()) {
+      <!-- Opération (admin / médecin / réception) -->
+      <div class="card border-0 shadow-sm mb-4">
+        <div class="card-header bg-white py-3">
+          <h2 class="h6 mb-0 fw-semibold">Opération</h2>
+        </div>
+        <div class="card-body p-4" [formGroup]="operationForm">
+          @if (!auth.isDoctor()) {
+            <div class="mb-3">
+              <label for="op_doctor_id" class="form-label">Médecin</label>
+              <select id="op_doctor_id" class="form-select" formControlName="doctor_id">
+                <option [ngValue]="0">-- Sélectionner --</option>
+                @for (d of doctors; track d.id) {
+                  <option [ngValue]="d.id">{{ d.name || d.username }}</option>
+                }
+              </select>
+              <div class="form-text">Obligatoire pour la Réception et l’Administrateur.</div>
+            </div>
+          }
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label for="operation_type" class="form-label">Type d'opération</label>
+              <input id="operation_type" type="text" formControlName="operation_type" class="form-control" placeholder="Ex. Chirurgie cardiaque" />
+            </div>
+            <div class="col-md-6">
+              <label for="operation_date" class="form-label">Date d'opération</label>
+              <input id="operation_date" type="date" formControlName="operation_date" class="form-control" />
+            </div>
           </div>
-          <div class="col-md-6">
-            <label for="operation_date" class="form-label">Date d'opération</label>
-            <input id="operation_date" type="date" formControlName="operation_date" class="form-control" />
+          <div class="mt-3">
+            <label for="operation_notes" class="form-label">Notes opération</label>
+            <textarea id="operation_notes" formControlName="operation_notes" class="form-control" rows="2" placeholder="Optionnel"></textarea>
           </div>
         </div>
-        <div class="mt-3">
-          <label for="operation_notes" class="form-label">Notes opération</label>
-          <textarea id="operation_notes" formControlName="operation_notes" class="form-control" rows="2" placeholder="Optionnel"></textarea>
-        </div>
       </div>
-    </div>
+    }
 
     <div class="d-flex gap-2">
-      <button type="submit" class="btn btn-primary" [disabled]="loading">
+      <button type="submit" class="btn btn-primary" [disabled]="loading || (!isEdit && !usersLoaded)">
         @if (loading) {
           <span class="spinner-border spinner-border-sm me-2" role="status"></span>
         }

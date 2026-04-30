@@ -4,15 +4,23 @@ namespace App\Http\Controllers;
 
 use App\Models\Patient;
 use App\Models\User;
+use App\Mail\PatientAdmissionCredentialsMail;
 use App\Services\NotificationService;
+use App\Services\SmsService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
 
 class PatientController extends Controller
 {
-    private const ADMIN_FIELDS = ['first_name', 'last_name', 'age', 'gender', 'phone', 'address'];
+    // Champs administratifs (admin + réception). NB: admission_at = "date d’entrée à la clinique".
+    private const ADMIN_FIELDS = ['first_name', 'last_name', 'birth_date', 'age', 'gender', 'phone', 'address', 'chamber_number', 'admission_at'];
 
     private const DOCTOR_FIELDS = [
         'medical_history',
@@ -41,10 +49,43 @@ class PatientController extends Controller
 
         if ($user->isAdmin() || $user->isLaboratory() || $user->isAccountant()) {
             $patients = Patient::with(['user', 'assignedDoctor:id,name,username'])->get();
+        } elseif ($user->isSecretary()) {
+            // Secrétaire : accès à la liste complète, mais lecture "coordonnées de base" uniquement.
+            // On limite les colonnes pour éviter les champs médicaux/sensibles.
+            $patients = Patient::query()
+                ->select([
+                    'id',
+                    'user_id',
+                    'assigned_doctor_id',
+                    'assigned_nurse_id',
+                    'first_name',
+                    'last_name',
+                    'age',
+                    'gender',
+                    'phone',
+                    'address',
+                    'status',
+                    'room_number',
+                    'bed_number',
+                    'chamber_number',
+                    'admission_at',
+                    'discharge_at',
+                    'created_at',
+                    'updated_at',
+                ])
+                ->with([
+                    // Ne charger que le minimum côté user
+                    'user:id,name,username,email,profile_photo_path,locale,role,created_at,updated_at',
+                    'assignedDoctor:id,name,username',
+                ])
+                ->get();
         } elseif ($user->isDoctor()) {
             $patients = Patient::with(['user', 'assignedDoctor:id,name,username'])
                 ->where('assigned_doctor_id', $user->id)
                 ->get();
+        } elseif (method_exists($user, 'isNurse') && $user->isNurse()) {
+            // Infirmier : accès à tous les patients (lecture)
+            $patients = Patient::with(['user', 'assignedDoctor:id,name,username'])->get();
         } else {
             $patient = Patient::where('user_id', $user->id)->with(['user', 'assignedDoctor:id,name,username'])->first();
             $patients = $patient ? [$patient] : [];
@@ -62,7 +103,7 @@ class PatientController extends Controller
     public function usersForAssignment()
     {
         $user = Auth::user();
-        if (!$user->isAdmin()) {
+        if (!$user->isAdmin() && ! $user->isSecretary()) {
             return response()->json(['success' => false, 'message' => 'Unauthorized'], 403);
         }
 
@@ -77,16 +118,17 @@ class PatientController extends Controller
     }
 
     /**
-     * Création fiche patient : coordonnées administratives — réservé à l'admin.
+     * Création fiche patient : coordonnées administratives — admin ou secrétaire (compte existant ou création compte patient / new_user).
+     * Après création par une secrétaire : notification à l’audience admin pour assignation médecin / infirmière.
      */
-    public function store(Request $request)
+    public function store(Request $request, NotificationService $notifications)
     {
         $user = Auth::user();
 
-        if (!$user->isAdmin()) {
+        if (!$user->isAdmin() && ! $user->isSecretary()) {
             return response()->json([
                 'success' => false,
-                'message' => 'Unauthorized. Only Admin can register patient records.',
+                'message' => 'Unauthorized. Only Admin or Secretary can register patient records.',
             ], 403);
         }
 
@@ -94,6 +136,7 @@ class PatientController extends Controller
         $newUser = $request->input('new_user');
         $hasNewUser = is_array($newUser) && ! empty(array_filter($newUser, fn ($v) => $v !== null && $v !== ''));
 
+        // Compte mobile patient (new_user) : admin ou secrétaire (rôle Patient uniquement, créé ici).
         if ($hasUserId && $hasNewUser) {
             return response()->json([
                 'success' => false,
@@ -114,19 +157,24 @@ class PatientController extends Controller
             'user_id' => 'nullable|exists:users,id',
             'first_name' => 'nullable|string|max:255',
             'last_name' => 'nullable|string|max:255',
-            'age' => 'required|integer|min:0|max:150',
+            // Date de naissance (nouveau champ) : l'âge est dérivé et conservé pour compatibilité.
+            'birth_date' => 'required|date|before_or_equal:today',
+            'age' => 'nullable|integer|min:0|max:150',
             'gender' => 'required|string|in:Male,Female,Other',
             'phone' => 'nullable|string|max:50',
             'address' => 'nullable|string',
+            'chamber_number' => 'nullable|string|max:50',
+            'admission_at' => 'nullable|date',
         ];
 
         if ($hasNewUser) {
             $rules['new_user'] = 'required|array';
             $rules['new_user.name'] = 'required|string|max:255';
-            $rules['new_user.username'] = 'required|string|max:255|unique:users,username';
             $rules['new_user.email'] = 'required|string|email|max:255|unique:users,email';
-            $rules['new_user.password'] = ['required', 'string', 'min:8', 'regex:/^(?=.*[a-zA-Z])(?=.*\d).+$/'];
-            $rules['new_user.password_confirmation'] = 'required|string';
+            // Identifiants auto-générés si absents (secrétaire/admin n'a pas à les saisir).
+            $rules['new_user.username'] = 'nullable|string|max:255|unique:users,username';
+            $rules['new_user.password'] = ['nullable', 'string', 'min:8', 'regex:/^(?=.*[a-zA-Z])(?=.*\d).+$/'];
+            $rules['new_user.password_confirmation'] = 'nullable|string';
         }
 
         $validator = Validator::make($request->all(), $rules, [
@@ -141,7 +189,16 @@ class PatientController extends Controller
             ], 422);
         }
 
-        if ($hasNewUser && $request->input('new_user.password') !== $request->input('new_user.password_confirmation')) {
+        // Calculer l'âge à partir de la date de naissance (compatibilité champs existants / front mobile).
+        $birthDate = Carbon::parse((string) $request->input('birth_date'))->startOfDay();
+        $computedAge = $birthDate->diffInYears(Carbon::now()->startOfDay());
+        $request->merge(['age' => $computedAge]);
+
+        if (
+            $hasNewUser
+            && $request->filled('new_user.password')
+            && $request->input('new_user.password') !== $request->input('new_user.password_confirmation')
+        ) {
             return response()->json([
                 'success' => false,
                 'message' => 'Validation error',
@@ -158,31 +215,156 @@ class PatientController extends Controller
             }
         }
 
-        $patient = DB::transaction(function () use ($request, $hasNewUser, $hasUserId) {
+        $generatedPlainPassword = null;
+
+        $patient = DB::transaction(function () use ($request, $hasNewUser, $hasUserId, &$generatedPlainPassword) {
             $userId = $hasUserId ? (int) $request->user_id : null;
 
             if ($hasNewUser) {
+                $plainPassword = $request->filled('new_user.password')
+                    ? (string) $request->input('new_user.password')
+                    : Str::password(12, true, true, false);
+
+                $username = $request->filled('new_user.username')
+                    ? (string) $request->input('new_user.username')
+                    : $this->generateUniqueUsername((string) $request->input('new_user.name'));
+
                 $u = User::create([
                     'name' => $request->input('new_user.name'),
-                    'username' => $request->input('new_user.username'),
+                    'username' => $username,
                     'email' => $request->input('new_user.email'),
-                    'password' => $request->input('new_user.password'),
+                    'password' => Hash::make($plainPassword),
                     'role' => 'Patient',
                 ]);
                 $userId = $u->id;
+                $generatedPlainPassword = $plainPassword;
             }
 
-            return Patient::create(array_merge(
+            $patient = Patient::create(array_merge(
                 $request->only(self::ADMIN_FIELDS),
                 ['user_id' => $userId, 'status' => 'admitted']
             ));
+
+            $chamberRaw = $patient->chamber_number !== null ? trim((string) $patient->chamber_number) : '';
+            if ($chamberRaw === '') {
+                $patient->forceFill([
+                    'chamber_number' => self::formatChamberNumber((int) $patient->id),
+                ])->save();
+            }
+
+            return $patient;
         });
+
+        $patient->load('user');
+
+        // Envoi des identifiants + n° chambre au patient (e-mail prioritaire, SMS en option).
+        if ($hasNewUser && $patient->user) {
+            try {
+                Mail::to($patient->user->email)->send(new PatientAdmissionCredentialsMail(
+                    user: $patient->user,
+                    plainPassword: (string) $generatedPlainPassword,
+                    chamberNumber: (string) $patient->chamber_number
+                ));
+            } catch (\Throwable $e) {
+                Log::warning('patient.create.mail_failed', [
+                    'patient_id' => $patient->id,
+                    'user_id' => $patient->user->id,
+                    'error' => $e->getMessage(),
+                ]);
+            }
+
+            $phone = $patient->phone !== null ? trim((string) $patient->phone) : '';
+            if ($phone !== '') {
+                $smsBody = "Identifiants plateforme de suivi\n"
+                    ."Identifiant: {$patient->user->username}\n"
+                    ."Mot de passe: {$generatedPlainPassword}\n"
+                    ."Chambre: {$patient->chamber_number}";
+
+                $sent = app(SmsService::class)->send($phone, $smsBody);
+
+                if (! $sent) {
+                    Log::info('sms.patient_credentials.placeholder', [
+                        'phone' => $phone,
+                        'username' => $patient->user->username,
+                        'chamber_number' => $patient->chamber_number,
+                        'hint' => 'Configurez TWILIO_ACCOUNT_SID / TWILIO_AUTH_TOKEN / TWILIO_FROM pour envoi réel.',
+                    ]);
+                }
+            }
+        }
+
+        if ($user->isSecretary()) {
+            $patientLabel = trim(implode(' ', array_filter([
+                $patient->first_name,
+                $patient->last_name,
+            ])));
+            if ($patientLabel === '') {
+                $patientLabel = $patient->user?->name ?? ('Patient #'.$patient->id);
+            }
+            $phoneDisplay = $patient->phone !== null && trim((string) $patient->phone) !== ''
+                ? trim((string) $patient->phone)
+                : '—';
+            $chamberRaw = $patient->chamber_number !== null ? trim((string) $patient->chamber_number) : '';
+            $chamberDisplay = $chamberRaw !== '' ? $chamberRaw : '—';
+
+            $body = sprintf(
+                "%s (%s) a enregistré les coordonnées administratives.\n\n· Patient : %s\n· N° dossier : %d\n· Téléphone : %s\n· Chambre : %s\n\nAssignez un médecin et une infirmière depuis la fiche patient (espace admin).",
+                $user->name,
+                $user->username,
+                $patientLabel,
+                $patient->id,
+                $phoneDisplay,
+                $chamberDisplay
+            );
+
+            $notifications->broadcastToAudience([
+                'patient_id' => $patient->id,
+                'channel' => 'staff_web',
+                'audience' => 'admin',
+                'recipient_user_id' => null,
+                'type' => 'secretary.patient_record_created',
+                'title' => 'Nouveau patient — assignation à faire',
+                'body' => $body,
+                'priority' => 'normal',
+                'data' => [
+                    'patient_id' => $patient->id,
+                    'patient_name' => $patientLabel,
+                    'chamber_number' => $chamberRaw !== '' ? $chamberRaw : null,
+                    'phone' => $patient->phone,
+                    'secretary_user_id' => $user->id,
+                    'kind' => 'secretary_new_patient',
+                ],
+                'created_by_user_id' => $user->id,
+            ]);
+        }
 
         return response()->json([
             'success' => true,
             'message' => 'Patient created successfully',
-            'data' => $patient->load('user'),
+            'data' => $patient,
         ], 201);
+    }
+
+    private function generateUniqueUsername(string $displayName): string
+    {
+        $base = Str::of($displayName)->lower()->slug('')->toString();
+        $base = preg_replace('/[^a-z0-9]/', '', $base ?? '') ?: 'patient';
+        $base = substr($base, 0, 12);
+
+        for ($i = 0; $i < 20; $i++) {
+            $suffix = $i === 0 ? (string) random_int(100, 999) : (string) random_int(1000, 9999);
+            $candidate = $base.$suffix;
+            if (! User::where('username', $candidate)->exists()) {
+                return $candidate;
+            }
+        }
+
+        return 'patient'.Str::random(10);
+    }
+
+    private static function formatChamberNumber(int $patientId): string
+    {
+        return 'CH-'.str_pad((string) $patientId, 6, '0', STR_PAD_LEFT);
     }
 
     /**
@@ -264,6 +446,131 @@ class PatientController extends Controller
     }
 
     /**
+     * Admin : orienter médecin(s) et/ou infirmier(s) vers un patient précis (notification staff web ciblée).
+     * Corps enrichi : n° dossier, nom, chambre + message. Route legacy `notify-doctor` acceptée (médecin seul).
+     */
+    public function notifyStaffAboutPatient(Request $request, string $id, NotificationService $notifications)
+    {
+        $admin = Auth::user();
+        if (! $admin || ! $admin->isAdmin()) {
+            return response()->json(['success' => false, 'message' => 'Unauthorized'], 403);
+        }
+
+        $patient = Patient::with(['user', 'assignedDoctor:id,name,username', 'assignedNurse:id,name,username'])->find($id);
+        if (! $patient) {
+            return response()->json(['success' => false, 'message' => 'Patient not found'], 404);
+        }
+
+        $validator = Validator::make($request->all(), [
+            'doctor_user_id' => 'nullable|integer|exists:users,id',
+            'nurse_user_ids' => 'nullable|array',
+            'nurse_user_ids.*' => 'integer|exists:users,id',
+            'nurse_user_id' => 'nullable|integer|exists:users,id',
+            'message' => 'required|string|max:2000',
+            'title' => 'nullable|string|max:255',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Validation error',
+                'errors' => $validator->errors(),
+            ], 422);
+        }
+
+        $doctorId = $request->filled('doctor_user_id') ? (int) $request->doctor_user_id : null;
+        $nurseIds = array_map('intval', (array) $request->input('nurse_user_ids', []));
+        if ($request->filled('nurse_user_id')) {
+            $nurseIds[] = (int) $request->nurse_user_id;
+        }
+        $nurseIds = array_values(array_unique(array_filter($nurseIds, fn ($v) => $v > 0)));
+
+        if ($doctorId === null && $nurseIds === []) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Validation error',
+                'errors' => ['recipients' => ['Sélectionnez au moins un médecin ou une infirmière.']],
+            ], 422);
+        }
+
+        if ($doctorId !== null) {
+            $doc = User::find($doctorId);
+            if (! $doc || ! $doc->isDoctor()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Validation error',
+                    'errors' => ['doctor_user_id' => ['Le médecin sélectionné est invalide.']],
+                ], 422);
+            }
+        }
+
+        foreach ($nurseIds as $nid) {
+            $nu = User::find($nid);
+            if (! $nu || ! $nu->isNurse()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Validation error',
+                    'errors' => ['nurse_user_ids' => ['Une infirmière sélectionnée est invalide.']],
+                ], 422);
+            }
+        }
+
+        $patientLabel = trim(implode(' ', array_filter([
+            $patient->first_name,
+            $patient->last_name,
+        ])));
+        if ($patientLabel === '') {
+            $patientLabel = $patient->user?->name ?? ('Patient #'.$patient->id);
+        }
+
+        $chamber = $patient->chamber_number !== null ? trim((string) $patient->chamber_number) : '';
+        $chamberDisplay = $chamber !== '' ? $chamber : '—';
+
+        $title = $request->filled('title')
+            ? (string) $request->title
+            : 'Orientation patient : '.$patientLabel.' (#'.$patient->id.')';
+
+        $summary = 'Patient n°'.$patient->id.' — '.$patientLabel.' — Chambre : '.$chamberDisplay;
+        $body = $summary."\n\n".trim((string) $request->message);
+
+        $data = [
+            'patient_id' => $patient->id,
+            'patient_name' => $patientLabel,
+            'chamber_number' => $chamber !== '' ? $chamber : null,
+            'admin_user_id' => $admin->id,
+            'kind' => 'admin_orient_staff',
+        ];
+
+        $base = [
+            'patient_id' => $patient->id,
+            'channel' => 'staff_web',
+            'type' => 'admin.patient_orient_staff',
+            'title' => $title,
+            'body' => $body,
+            'priority' => 'normal',
+            'data' => $data,
+            'created_by_user_id' => $admin->id,
+        ];
+
+        $sent = 0;
+        if ($doctorId !== null) {
+            $notifications->notifyUser(User::find($doctorId), array_merge($base, ['audience' => 'doctor']));
+            $sent++;
+        }
+        foreach ($nurseIds as $nid) {
+            $notifications->notifyUser(User::find($nid), array_merge($base, ['audience' => 'nurse']));
+            $sent++;
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => $sent > 1
+                ? $sent.' notifications envoyées.'
+                : 'Notification envoyée.',
+        ]);
+    }
+
+    /**
      * Display the specified patient.
      */
     public function show(string $id)
@@ -272,6 +579,7 @@ class PatientController extends Controller
         $patient = Patient::with([
             'user',
             'assignedDoctor:id,name,username',
+            'assignedNurse:id,name,username',
             'operations.doctor',
             'healthIndicators',
             'alerts',
@@ -300,7 +608,15 @@ class PatientController extends Controller
             ], 403);
         }
 
-        if (!$user->isAdmin() && !$user->isDoctor() && !$user->isAccountant() && $patient->user_id !== $user->id) {
+        // Infirmier : accès à tous les patients (lecture)
+
+        if (
+            !$user->isAdmin()
+            && !$user->isDoctor()
+            && !$user->isAccountant()
+            && !(method_exists($user, 'isNurse') && $user->isNurse())
+            && $patient->user_id !== $user->id
+        ) {
             return response()->json([
                 'success' => false,
                 'message' => 'Unauthorized',
@@ -352,14 +668,18 @@ class PatientController extends Controller
             ], 404);
         }
 
-        if ($user->isAdmin()) {
+        if ($user->isAdmin() || $user->isSecretary()) {
             $validator = Validator::make($request->all(), [
                 'first_name' => 'nullable|string|max:255',
                 'last_name' => 'nullable|string|max:255',
+                'birth_date' => 'sometimes|date|before_or_equal:today',
                 'age' => 'sometimes|integer|min:0|max:150',
                 'gender' => 'sometimes|string|in:Male,Female,Other',
                 'phone' => 'nullable|string|max:50',
                 'address' => 'nullable|string',
+                'room_number' => 'nullable|string|max:50',
+                'bed_number' => 'nullable|string|max:50',
+                'chamber_number' => 'nullable|string|max:50',
                 'admission_at' => 'nullable|date',
                 'discharge_at' => 'nullable|date',
                 'billing_notes' => 'nullable|string',
@@ -377,7 +697,37 @@ class PatientController extends Controller
                 ], 422);
             }
 
-            $patient->update($request->only(array_merge(self::ADMIN_FIELDS, self::BILLING_FIELDS)));
+            if ($request->filled('birth_date')) {
+                $birthDate = Carbon::parse((string) $request->input('birth_date'))->startOfDay();
+                $computedAge = $birthDate->diffInYears(Carbon::now()->startOfDay());
+                $request->merge(['age' => $computedAge]);
+            }
+
+            $allowed = array_merge(self::ADMIN_FIELDS, ['room_number', 'bed_number', 'chamber_number', 'admission_at', 'discharge_at']);
+            if ($user->isAdmin()) {
+                // Admin seul : champs comptables
+                $allowed = array_merge($allowed, self::BILLING_FIELDS);
+            }
+
+            $patient->update($request->only($allowed));
+
+            $base = [
+                'patient_id' => (int) $patient->id,
+                'channel' => 'staff_web',
+                'type' => 'patient.updated',
+                'title' => 'Dossier patient mis à jour',
+                'body' => 'Mise à jour administrative (chambre/lit/admission/sortie).',
+                'priority' => 'normal',
+                'data' => [
+                    'patient_id' => (int) $patient->id,
+                    'updated_fields' => array_values(array_intersect(array_keys($request->all()), $allowed)),
+                ],
+                'created_by_user_id' => $user->id,
+                'recipient_user_id' => null,
+            ];
+            foreach (['admin', 'doctor', 'nurse'] as $audience) {
+                app(NotificationService::class)->broadcastToAudience(array_merge($base, ['audience' => $audience]));
+            }
 
             return response()->json([
                 'success' => true,
@@ -413,6 +763,24 @@ class PatientController extends Controller
             }
 
             $patient->update($request->only(self::DOCTOR_FIELDS));
+
+            $base = [
+                'patient_id' => (int) $patient->id,
+                'channel' => 'staff_web',
+                'type' => 'patient.updated',
+                'title' => 'Dossier médical mis à jour',
+                'body' => 'Mise à jour médicale (diagnostic / traitement / observations).',
+                'priority' => 'normal',
+                'data' => [
+                    'patient_id' => (int) $patient->id,
+                    'updated_fields' => array_values(array_intersect(array_keys($request->all()), self::DOCTOR_FIELDS)),
+                ],
+                'created_by_user_id' => $user->id,
+                'recipient_user_id' => null,
+            ];
+            foreach (['admin', 'doctor', 'nurse'] as $audience) {
+                app(NotificationService::class)->broadcastToAudience(array_merge($base, ['audience' => $audience]));
+            }
 
             return response()->json([
                 'success' => true,

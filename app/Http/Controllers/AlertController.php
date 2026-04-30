@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\AlertStatus;
 use App\Models\Alert;
 use App\Models\Patient;
 use App\Services\AlertService;
@@ -24,6 +25,11 @@ class AlertController extends Controller
     public function index(Request $request)
     {
         $user = Auth::user();
+        $statusFilter = $request->has('status') ? (string) $request->status : null;
+        // Compat rétro: le front peut encore envoyer "new"
+        if ($statusFilter === 'new') {
+            $statusFilter = AlertStatus::Sent->value;
+        }
 
         if ($user->isAdmin()) {
             $query = Alert::with(['patient.user', 'assignedDoctor:id,name,username']);
@@ -31,8 +37,8 @@ class AlertController extends Controller
             if ($request->has('patient_id')) {
                 $query->where('patient_id', $request->patient_id);
             }
-            if ($request->has('status')) {
-                $query->where('status', $request->status);
+            if ($statusFilter !== null) {
+                $query->where('status', $statusFilter);
             }
 
             $alerts = $query->orderBy('created_at', 'desc')->get();
@@ -44,8 +50,8 @@ class AlertController extends Controller
             if ($request->has('patient_id')) {
                 $query->where('patient_id', $request->patient_id);
             }
-            if ($request->has('status')) {
-                $query->where('status', $request->status);
+            if ($statusFilter !== null) {
+                $query->where('status', $statusFilter);
             }
 
             $alerts = $query->orderBy('created_at', 'desc')->get();
@@ -53,8 +59,8 @@ class AlertController extends Controller
             $query = Alert::with(['patient.user'])
                 ->where('indicator_type', 'like', 'lab_rdv_%');
 
-            if ($request->has('status')) {
-                $query->where('status', $request->status);
+            if ($statusFilter !== null) {
+                $query->where('status', $statusFilter);
             }
 
             $alerts = $query->orderBy('created_at', 'desc')->get();

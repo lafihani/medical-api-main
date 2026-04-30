@@ -6,7 +6,6 @@ import '../theme/app_theme.dart';
 import '../utils/clinova_formatters.dart';
 import '../utils/error_message.dart';
 import '../widgets/clinova_ui.dart';
-import '../widgets/error_state_card.dart';
 
 /// Solde, lignes de facturation (frais) et historique des paiements / reçus.
 class FinanceTab extends StatefulWidget {
@@ -76,33 +75,33 @@ class _FinanceTabState extends State<FinanceTab> {
     return RefreshIndicator(
       color: AppTheme.primary,
       onRefresh: _load,
-      child: SingleChildScrollView(
+      child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(16, 20, 16, 32),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            ClinovaSectionHeader(
-              title: l.financeTitle,
-              subtitle: l.financeSubtitle,
-              icon: Icons.receipt_long_rounded,
-            ),
-            const SizedBox(height: 16),
-            if (_loading)
-              const SizedBox(
-                height: 200,
-                child: Center(child: CircularProgressIndicator()),
-              )
-            else if (_error != null)
-              ErrorStateCard(
-                message: _error!,
-                hint: l.errorRetryHint,
-                retryLabel: l.actionRetry,
-                onRetry: _load,
-              )
-            else if (_balance != null) ..._buildBody(context, l, _balance!),
-          ],
-        ),
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+        children: [
+          ClinovaPageHeader(
+            title: l.financeTitle,
+            subtitle: l.financeSubtitle,
+            icon: Icons.receipt_long_rounded,
+          ),
+          const SizedBox(height: 16),
+          if (_loading)
+            const Center(child: Padding(padding: EdgeInsets.all(24), child: CircularProgressIndicator()))
+          else if (_error != null)
+            ClinovaModernCard(
+              child: Column(
+                children: [
+                  Text(_error!, textAlign: TextAlign.center, style: TextStyle(color: Colors.red.shade800, fontWeight: FontWeight.w700)),
+                  const SizedBox(height: 12),
+                  Text(l.errorRetryHint, textAlign: TextAlign.center, style: TextStyle(color: AppTheme.textMuted, fontWeight: FontWeight.w600)),
+                  const SizedBox(height: 16),
+                  FilledButton(onPressed: _load, child: Text(l.actionRetry)),
+                ],
+              ),
+            )
+          else if (_balance != null)
+            ..._buildBody(context, l, _balance!),
+        ],
       ),
     );
   }
@@ -113,7 +112,7 @@ class _FinanceTabState extends State<FinanceTab> {
       Row(
         children: [
           Expanded(
-            child: ClinovaSurfaceCard(
+            child: ClinovaModernCard(
               padding: const EdgeInsets.all(14),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -130,7 +129,7 @@ class _FinanceTabState extends State<FinanceTab> {
           ),
           const SizedBox(width: 10),
           Expanded(
-            child: ClinovaSurfaceCard(
+            child: ClinovaModernCard(
               padding: const EdgeInsets.all(14),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -148,7 +147,7 @@ class _FinanceTabState extends State<FinanceTab> {
         ],
       ),
       const SizedBox(height: 10),
-      ClinovaSurfaceCard(
+      ClinovaModernCard(
         padding: const EdgeInsets.all(14),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -168,7 +167,7 @@ class _FinanceTabState extends State<FinanceTab> {
           style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800),
         ),
         const SizedBox(height: 10),
-        ClinovaSurfaceCard(
+        ClinovaModernCard(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
           child: Column(
             children: [
@@ -200,7 +199,7 @@ class _FinanceTabState extends State<FinanceTab> {
       ],
       if (b.billingNotes != null && b.billingNotes!.trim().isNotEmpty) ...[
         const SizedBox(height: 12),
-        ClinovaSurfaceCard(
+        ClinovaModernCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -218,23 +217,18 @@ class _FinanceTabState extends State<FinanceTab> {
       ),
       const SizedBox(height: 10),
       if (_allPayments.isEmpty)
-        ClinovaSurfaceCard(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 20),
-            child: Center(
-              child: Text(
-                l.noPaymentsYet,
-                textAlign: TextAlign.center,
-                style: TextStyle(color: AppTheme.textMuted, height: 1.4),
-              ),
-            ),
+        ClinovaModernCard(
+          child: ClinovaEmptyState(
+            title: 'Aucun paiement',
+            text: l.noPaymentsYet,
+            icon: Icons.payments_outlined,
           ),
         )
       else
         ..._allPayments.map(
           (p) => Padding(
             padding: const EdgeInsets.only(bottom: 10),
-            child: ClinovaSurfaceCard(
+            child: ClinovaModernCard(
               padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
               child: ListTile(
                 contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),

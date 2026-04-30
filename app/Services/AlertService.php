@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\AlertStatus;
 use App\Mail\AlertUrgentMail;
 use App\Models\Alert;
 use App\Models\HealthIndicator;
@@ -40,7 +41,7 @@ class AlertService
             'value' => $this->getIndicatorValue($indicator),
             'priority' => $priority,
             'message' => $indicator->getAlertMessage(),
-            'status' => 'new',
+            'status' => AlertStatus::Sent,
             'assigned_at' => $assignedDoctorId ? now() : null,
         ]);
 
@@ -105,7 +106,7 @@ class AlertService
     public function getActiveAlertsForPatient(int $patientId): \Illuminate\Database\Eloquent\Collection
     {
         return Alert::where('patient_id', $patientId)
-            ->where('status', 'new')
+            ->whereIn('status', AlertStatus::activeValues())
             ->orderBy('created_at', 'desc')
             ->get();
     }

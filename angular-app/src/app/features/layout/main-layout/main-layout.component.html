@@ -5,6 +5,7 @@
   [class.portal-admin]="portal.seg() === 'admin'"
   [class.portal-doctor]="portal.seg() === 'doctor'"
   [class.portal-nurse]="portal.seg() === 'nurse'"
+  [class.portal-secretary]="portal.seg() === 'secretary'"
   [class.portal-lab]="portal.seg() === 'lab'"
   [class.portal-accountant]="portal.seg() === 'accountant'"
 >
@@ -19,6 +20,9 @@
         }
         @case ('nurse') {
           <i class="bi bi-bandaid-fill"></i>
+        }
+        @case ('secretary') {
+          <i class="bi bi-journal-text"></i>
         }
         @case ('lab') {
           <i class="bi bi-droplet-half"></i>
@@ -68,15 +72,17 @@
         </a>
       }
 
-      @if (portal.seg() === 'admin' || portal.seg() === 'doctor') {
+      @if (portal.seg() === 'admin' || portal.seg() === 'doctor' || portal.seg() === 'secretary') {
         <a [routerLink]="['/', portal.seg(), 'doctors']" routerLinkActive="active" class="nav-item">
           <i class="bi bi-person-badge-fill"></i>
           <span>{{ 'DOCTORS' | translate }}</span>
         </a>
-        <a [routerLink]="['/', portal.seg(), 'reports']" routerLinkActive="active" class="nav-item">
-          <i class="bi bi-file-earmark-medical-fill"></i>
-          <span>{{ 'REPORTS' | translate }}</span>
-        </a>
+        @if (portal.seg() === 'admin' || portal.seg() === 'doctor') {
+          <a [routerLink]="['/', portal.seg(), 'reports']" routerLinkActive="active" class="nav-item">
+            <i class="bi bi-file-earmark-medical-fill"></i>
+            <span>{{ 'REPORTS' | translate }}</span>
+          </a>
+        }
       }
 
       @if (portal.seg() === 'doctor') {

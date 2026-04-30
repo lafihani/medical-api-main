@@ -119,6 +119,11 @@ class User extends Authenticatable implements JWTSubject
         return $this->hasRole('Accountant');
     }
 
+    public function isSecretary()
+    {
+        return $this->hasRole('Secretary');
+    }
+
     /**
      * URL publique de la photo de profil (visible par le médecin pour les patients).
      */

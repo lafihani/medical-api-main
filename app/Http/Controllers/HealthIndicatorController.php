@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Models\HealthIndicator;
 use App\Models\Patient;
 use App\Services\AlertService;
+use App\Services\BillingItemService;
+use App\Services\NotificationService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Validator;
@@ -26,12 +28,17 @@ class HealthIndicatorController extends Controller
     {
         $user = Auth::user();
 
-        if ($user->isAdmin() || $user->isDoctor()) {
+        if ($user->isAdmin() || $user->isDoctor() || (method_exists($user, 'isNurse') && $user->isNurse())) {
             $query = HealthIndicator::with('patient.user');
 
             // Filter by patient if specified
             if ($request->has('patient_id')) {
                 $query->where('patient_id', $request->patient_id);
+            }
+
+            // Infirmier : uniquement les patients assignés
+            if (method_exists($user, 'isNurse') && $user->isNurse()) {
+                // Infirmier : accès à tous les patients (lecture)
             }
 
             $indicators = $query->orderBy('recorded_at', 'desc')->get();
@@ -58,7 +65,7 @@ class HealthIndicatorController extends Controller
      * Store a newly created health indicator.
      * Doctors/Admins: any patient. Patients: only their own record (saisie temp/douleur depuis l'app mobile).
      */
-    public function store(Request $request)
+    public function store(Request $request, NotificationService $notifications)
     {
         $user = Auth::user();
 
@@ -95,6 +102,8 @@ class HealthIndicatorController extends Controller
                     'message' => 'Unauthorized'
                 ], 403);
             }
+        } elseif (method_exists($user, 'isNurse') && $user->isNurse()) {
+            // Infirmier : accès à tous les patients (écriture des constantes / suivi)
         } elseif (!$user->isDoctor() && !$user->isAdmin()) {
             return response()->json([
                 'success' => false,
@@ -112,6 +121,38 @@ class HealthIndicatorController extends Controller
             'recorded_at' => $request->recorded_at ?? now(),
         ]);
 
+        // Facturation automatique (acte infirmier/médecin): suivi / constantes.
+        if ($user && ($user->isDoctor() || (method_exists($user, 'isNurse') && $user->isNurse()))) {
+            $label = 'Visite / constantes • ' . $indicator->temperature . '°C, douleur ' . $indicator->pain_level . '/10';
+            app(BillingItemService::class)->createAutoPriced(
+                $patientId,
+                'visit',
+                $label,
+                $user->id,
+                $indicator->recorded_at ? \Carbon\Carbon::parse($indicator->recorded_at) : now(),
+                HealthIndicator::class,
+                (int) $indicator->id
+            );
+        }
+
+        $base = [
+            'patient_id' => $patientId,
+            'channel' => 'staff_web',
+            'type' => 'patient.health_indicator_recorded',
+            'title' => 'Constantes enregistrées',
+            'body' => 'Température: ' . $indicator->temperature . ' °C • Douleur: ' . $indicator->pain_level . '/10',
+            'priority' => 'normal',
+            'data' => [
+                'patient_id' => $patientId,
+                'health_indicator_id' => $indicator->id,
+            ],
+            'created_by_user_id' => $user?->id,
+            'recipient_user_id' => null,
+        ];
+        foreach (['admin', 'doctor', 'nurse'] as $audience) {
+            $notifications->broadcastToAudience(array_merge($base, ['audience' => $audience]));
+        }
+
         // Check for alerts
         $alert = $this->alertService->checkAndCreateAlert($indicator);
 
@@ -122,6 +163,26 @@ class HealthIndicatorController extends Controller
         ];
 
         if ($alert) {
+            $alertBase = [
+                'patient_id' => $patientId,
+                'channel' => 'staff_web',
+                'type' => 'patient.alert_created',
+                'title' => 'Alerte patient',
+                'body' => $alert->message,
+                'priority' => $alert->priority ?? 'urgent',
+                'data' => [
+                    'patient_id' => $patientId,
+                    'alert_id' => $alert->id,
+                    'indicator_type' => $alert->indicator_type,
+                    'value' => $alert->value,
+                ],
+                'created_by_user_id' => $user?->id,
+                'recipient_user_id' => null,
+            ];
+            foreach (['admin', 'doctor', 'nurse'] as $audience) {
+                $notifications->broadcastToAudience(array_merge($alertBase, ['audience' => $audience]));
+            }
+
             $response['alert'] = $alert;
             $response['message'] .= ' Alert generated due to abnormal readings.';
         }
@@ -145,9 +206,12 @@ class HealthIndicatorController extends Controller
         }
 
         // Check permissions
-        if (!$user->isAdmin() &&
-            !$user->isDoctor() &&
-            $indicator->patient->user_id !== $user->id) {
+        if (
+            !$user->isAdmin()
+            && !$user->isDoctor()
+            && !(method_exists($user, 'isNurse') && $user->isNurse())
+            && $indicator->patient->user_id !== $user->id
+        ) {
             return response()->json([
                 'success' => false,
                 'message' => 'Unauthorized'

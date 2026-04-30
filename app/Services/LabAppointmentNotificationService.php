@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\AlertStatus;
 use App\Models\Alert;
 use App\Models\LabAppointment;
 use App\Models\Patient;
@@ -23,7 +24,7 @@ class LabAppointmentNotificationService
             'value' => (string) $appointment->id,
             'priority' => 'normal',
             'message' => "Nouveau RDV laboratoire : {$name} — le {$when}{$note}",
-            'status' => 'new',
+            'status' => AlertStatus::Sent,
         ]);
     }
 
@@ -50,7 +51,7 @@ class LabAppointmentNotificationService
             'value' => (string) $appointment->id,
             'priority' => 'normal',
             'message' => "Rendez-vous laboratoire ({$when}) : {$txt}.",
-            'status' => 'new',
+            'status' => AlertStatus::Sent,
         ]);
     }
 }

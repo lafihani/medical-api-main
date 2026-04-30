@@ -1,32 +1,41 @@
-<div class="container-fluid">
-  <h1 class="h4 mb-4 fw-bold">Profil</h1>
+<div class="container-fluid profile-page">
+  <div class="page-head">
+    <div>
+      <h1 class="page-title">Profil</h1>
+      <div class="page-subtitle">Vos informations et votre photo</div>
+    </div>
+  </div>
   @if (user(); as u) {
-    <div class="card border-0 shadow-sm card-hover" style="max-width: 420px;">
+    <div class="card card-modern profile-card">
       <div class="card-body text-center py-4">
         <div class="profile-photo-wrap position-relative d-inline-block mb-3">
           @if (u.profile_photo_url) {
-            <img [src]="u.profile_photo_url" alt="Photo de profil" class="rounded-circle" style="width: 96px; height: 96px; object-fit: cover;" />
+            <img [src]="u.profile_photo_url" alt="Photo de profil" class="rounded-circle avatar-lg" />
           } @else {
-            <div class="rounded-circle bg-primary text-white d-inline-flex align-items-center justify-content-center" style="width: 96px; height: 96px; font-size: 2.25rem;">
+            <div class="rounded-circle bg-primary text-white d-inline-flex align-items-center justify-content-center avatar-lg avatar-fallback">
               {{ (u.name || u.username).charAt(0) }}
             </div>
           }
-          <label class="btn btn-primary btn-sm position-absolute bottom-0 end-0 rounded-circle p-2 m-0" style="width: 36px; height: 36px;">
+          <label class="btn btn-primary btn-sm position-absolute bottom-0 end-0 rounded-circle p-2 m-0 avatar-edit-btn">
             <i class="bi bi-camera-fill small"></i>
             <input type="file" class="d-none" accept="image/*" (change)="onProfilePhotoChange($event)" [disabled]="profileLoading" />
           </label>
         </div>
+
         @if (profileError) {
           <div class="alert alert-danger small py-2">{{ profileError }}</div>
         }
         @if (profileLoading) {
-          <p class="small text-muted">Envoi en cours...</p>
+          <div class="text-muted small fw-semibold">Envoi en cours…</div>
         }
-        <h2 class="h5 mb-1">{{ u.name }}</h2>
-        <p class="text-muted small mb-0">{{ u.username }}</p>
-        <p class="text-muted small mb-0">{{ u.email }}</p>
-        <span class="badge bg-primary mt-2">{{ u.role }}</span>
-        <p class="small text-muted mt-2 mb-0">La photo de profil est visible par votre médecin.</p>
+
+        <h2 class="h5 mb-1 fw-bold">{{ u.name }}</h2>
+        <div class="text-muted small fw-semibold">{{ u.username }}</div>
+        <div class="text-muted small fw-semibold">{{ u.email }}</div>
+        <span class="badge bg-primary mt-3">{{ auth.roleLabel(u.role) }}</span>
+        <p class="small text-muted mt-3 mb-0">
+          La photo de profil est visible par votre médecin.
+        </p>
       </div>
     </div>
   }

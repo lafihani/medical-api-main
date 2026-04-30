@@ -17,6 +17,7 @@ class Patient extends Model
         'assigned_nurse_id',
         'first_name',
         'last_name',
+        'birth_date',
         'age',
         'gender',
         'phone',
@@ -25,6 +26,7 @@ class Patient extends Model
         'status',
         'room_number',
         'bed_number',
+        'chamber_number',
         'diagnosis',
         'current_illness',
         'prescribed_treatment',
@@ -40,6 +42,7 @@ class Patient extends Model
     ];
 
     protected $casts = [
+        'birth_date' => 'date',
         'admission_at' => 'datetime',
         'discharge_at' => 'datetime',
         'billing_total_due' => 'decimal:2',
@@ -118,5 +121,13 @@ class Patient extends Model
     public function labAppointments(): HasMany
     {
         return $this->hasMany(LabAppointment::class);
+    }
+
+    /**
+     * Lignes d'actes facturables (bilan automatique).
+     */
+    public function billableItems(): HasMany
+    {
+        return $this->hasMany(PatientBillableItem::class);
     }
 }

@@ -97,94 +97,100 @@ class _PatientsListScreenState extends State<PatientsListScreen> with WidgetsBin
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: Text(AppLocalizations.of(context)!.appTitle),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.refresh_rounded),
-            onPressed: _loading ? null : _loadPatients,
-            tooltip: 'Actualiser',
-          ),
-          IconButton(
-            icon: const Icon(Icons.logout_rounded),
-            onPressed: _logout,
-            tooltip: AppLocalizations.of(context)!.logout,
-          ),
-        ],
-      ),
       body: Container(
         width: double.infinity,
         height: double.infinity,
         decoration: const BoxDecoration(gradient: AppTheme.pageBackgroundGradient),
-        child: _loading
-            ? const Center(child: CircularProgressIndicator())
-            : _error != null
-                ? Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(24),
-                      child: ClinovaSurfaceCard(
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(_error!, textAlign: TextAlign.center, style: TextStyle(color: Colors.red.shade800)),
-                            const SizedBox(height: 16),
-                            FilledButton(onPressed: _loadPatients, child: const Text('Réessayer')),
-                          ],
-                        ),
+        child: SafeArea(
+          child: RefreshIndicator(
+            color: AppTheme.primary,
+            onRefresh: _loadPatients,
+            child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+              children: [
+                ClinovaPageHeader(
+                  title: 'Patients',
+                  subtitle: 'Liste complète des dossiers patients',
+                  icon: Icons.people_rounded,
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      IconButton(
+                        icon: const Icon(Icons.refresh_rounded),
+                        onPressed: _loading ? null : _loadPatients,
+                        tooltip: 'Actualiser',
+                        color: AppTheme.textMuted,
                       ),
+                      IconButton(
+                        icon: const Icon(Icons.logout_rounded),
+                        onPressed: _logout,
+                        tooltip: AppLocalizations.of(context)!.logout,
+                        color: AppTheme.textMuted,
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 16),
+                if (_loading)
+                  const Center(child: Padding(padding: EdgeInsets.all(24), child: CircularProgressIndicator()))
+                else if (_error != null)
+                  ClinovaModernCard(
+                    child: Column(
+                      children: [
+                        Text(_error!, textAlign: TextAlign.center, style: TextStyle(color: Colors.red.shade800, fontWeight: FontWeight.w700)),
+                        const SizedBox(height: 16),
+                        FilledButton(onPressed: _loadPatients, child: const Text('Réessayer')),
+                      ],
                     ),
                   )
-                : _patients.isEmpty
-                    ? Center(
-                        child: Padding(
-                          padding: const EdgeInsets.all(24),
-                          child: ClinovaSurfaceCard(
-                            child: Text(
-                              AppLocalizations.of(context)!.noPatientDossier,
-                              textAlign: TextAlign.center,
-                              style: Theme.of(context).textTheme.bodyLarge?.copyWith(height: 1.45, color: AppTheme.textMuted),
-                            ),
-                          ),
+                else if (_patients.isEmpty)
+                  const ClinovaModernCard(
+                    child: ClinovaEmptyState(
+                      title: 'Aucun dossier',
+                      text: 'Aucun patient n’est encore associé à ce compte.',
+                      icon: Icons.folder_off_rounded,
+                    ),
+                  )
+                else
+                  ..._patients.map((p) {
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(AppTheme.radiusXl),
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute(builder: (_) => PatientDetailScreen(patientId: p.id)),
                         ),
-                      )
-                    : RefreshIndicator(
-                        color: AppTheme.primary,
-                        onRefresh: _loadPatients,
-                        child: ListView.builder(
-                          padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-                          itemCount: _patients.length,
-                          itemBuilder: (context, index) {
-                            final p = _patients[index];
-                            return Padding(
-                              padding: const EdgeInsets.only(bottom: 12),
-                              child: Material(
-                                color: Colors.transparent,
-                                child: InkWell(
-                                  borderRadius: BorderRadius.circular(AppTheme.radius),
-                                  onTap: () => Navigator.of(context).push(
-                                    MaterialPageRoute(
-                                      builder: (_) => PatientDetailScreen(patientId: p.id),
-                                    ),
-                                  ),
-                                  child: ClinovaSurfaceCard(
-                                    padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
-                                    child: ListTile(
-                                      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                                      leading: CircleAvatar(
-                                        backgroundColor: AppTheme.primaryLight,
-                                        child: Icon(Icons.person_rounded, color: AppTheme.primary),
-                                      ),
-                                      title: Text(p.displayName, style: const TextStyle(fontWeight: FontWeight.w700)),
-                                      subtitle: Text(p.subtitle, style: const TextStyle(fontSize: 13)),
-                                      trailing: Icon(Icons.chevron_right_rounded, color: AppTheme.textMuted),
-                                    ),
-                                  ),
+                        child: ClinovaModernCard(
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                          child: Row(
+                            children: [
+                              CircleAvatar(
+                                backgroundColor: AppTheme.primaryLight,
+                                child: Icon(Icons.person_rounded, color: AppTheme.primary),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(p.displayName, style: const TextStyle(fontWeight: FontWeight.w900)),
+                                    const SizedBox(height: 2),
+                                    Text(p.subtitle, style: TextStyle(color: AppTheme.textMuted, fontWeight: FontWeight.w600)),
+                                  ],
                                 ),
                               ),
-                            );
-                          },
+                              Icon(Icons.chevron_right_rounded, color: AppTheme.textMuted),
+                            ],
+                          ),
                         ),
                       ),
+                    );
+                  }),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }

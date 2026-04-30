@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Enums\AlertStatus;
 use App\Models\Alert;
 use App\Models\DoctorAvailability;
 use App\Models\User;
@@ -20,7 +21,7 @@ class EscalateAlerts extends Command
         $deadline = now()->subMinutes($minutes);
 
         $alerts = Alert::query()
-            ->where('status', 'new')
+            ->where('status', AlertStatus::Sent)
             ->where('priority', 'urgent')
             ->where('created_at', '<=', $deadline)
             ->orderBy('created_at')
@@ -37,7 +38,7 @@ class EscalateAlerts extends Command
 
             DB::transaction(function () use ($alert, $newDoctorId, &$count) {
                 $alert->refresh();
-                if ($alert->status !== 'new' || $alert->priority !== 'urgent') {
+                if ($alert->status !== AlertStatus::Sent || $alert->priority !== 'urgent') {
                     return;
                 }
 
@@ -50,6 +51,7 @@ class EscalateAlerts extends Command
                     'assigned_at' => now(),
                     'escalated_at' => now(),
                     'reassigned_count' => ((int) $alert->reassigned_count) + 1,
+                    'status' => AlertStatus::Escalated,
                 ])->save();
 
                 $count++;
@@ -83,7 +85,7 @@ class EscalateAlerts extends Command
         // choisir le médecin avec le moins d'alertes urgentes actives
         $loads = Alert::query()
             ->select('assigned_doctor_id', DB::raw('COUNT(*) as c'))
-            ->where('status', 'new')
+            ->whereIn('status', [AlertStatus::Sent->value, AlertStatus::Escalated->value, AlertStatus::Acknowledged->value, AlertStatus::InProgress->value])
             ->where('priority', 'urgent')
             ->whereIn('assigned_doctor_id', $candidateIds)
             ->groupBy('assigned_doctor_id')

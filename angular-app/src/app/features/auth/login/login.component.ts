@@ -1,8 +1,9 @@
-import { Component, inject } from '@angular/core';
+import { Component, DestroyRef, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { TranslateModule } from '@ngx-translate/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AuthService } from '../../../core/services/auth.service';
 import { AppTranslateService } from '../../../core/services/translate.service';
 
@@ -17,6 +18,7 @@ export class LoginComponent {
   private fb = inject(FormBuilder);
   private auth = inject(AuthService);
   private router = inject(Router);
+  private destroyRef = inject(DestroyRef);
   translate = inject(AppTranslateService);
 
   form = this.fb.nonNullable.group({
@@ -25,6 +27,13 @@ export class LoginComponent {
   });
   error = '';
   loading = false;
+
+  constructor() {
+    // Évite que le message d’erreur reste affiché après correction des champs.
+    this.form.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+      if (this.error) this.error = '';
+    });
+  }
 
   submit(): void {
     if (this.form.invalid || this.loading) return;
@@ -37,6 +46,7 @@ export class LoginComponent {
           if (role === 'Patient') this.router.navigate(['/patient-use-mobile']);
           else if (role === 'Admin') this.router.navigate(['/admin/dashboard']);
           else if (role === 'Doctor') this.router.navigate(['/doctor/dashboard']);
+          else if (role === 'Secretary') this.router.navigate(['/secretary/dashboard']);
           else if (role === 'Laboratory') this.router.navigate(['/lab/dashboard']);
           else if (role === 'Accountant') this.router.navigate(['/accountant/dashboard']);
           else this.router.navigate(['/login']);

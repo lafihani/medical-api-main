@@ -28,7 +28,7 @@ class AdminUserController extends Controller
             'username' => 'required|string|max:255|unique:users,username',
             'email' => 'required|string|email|max:255|unique:users,email',
             'password' => ['nullable', 'string', 'min:8', 'regex:/^(?=.*[a-zA-Z])(?=.*\d).+$/'],
-            'role' => 'required|string|in:Admin,Doctor,Nurse,Patient,Laboratory,Accountant',
+            'role' => 'required|string|in:Admin,Doctor,Nurse,Secretary,Patient,Laboratory,Accountant',
             'send_credentials' => 'sometimes|boolean',
             'phone' => 'nullable|string|max:50',
         ], [

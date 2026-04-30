@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:http/http.dart' as http;
 import 'package:open_filex/open_filex.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../config/api_config.dart';
 import '../models/user_model.dart';
 import '../models/patient_model.dart';
@@ -13,12 +14,31 @@ import '../models/message_model.dart';
 import '../models/lab_document_model.dart';
 import '../models/operation_model.dart';
 import '../models/payment_models.dart';
+import '../models/notification_model.dart';
+import '../models/alert_model.dart';
+import '../models/nursing_note_model.dart';
 
 class ApiService {
   static String? _token;
+  static const _tokenKey = 'clinova.jwt';
 
   static void setToken(String? token) => _token = token;
   static String? get token => _token;
+
+  static Future<void> init() async {
+    final prefs = await SharedPreferences.getInstance();
+    _token = prefs.getString(_tokenKey);
+  }
+
+  static Future<void> _persistToken(String? token) async {
+    _token = token;
+    final prefs = await SharedPreferences.getInstance();
+    if (token == null || token.isEmpty) {
+      await prefs.remove(_tokenKey);
+    } else {
+      await prefs.setString(_tokenKey, token);
+    }
+  }
 
   static Map<String, String> get _headers {
     final map = {'Content-Type': 'application/json', 'Accept': 'application/json'};
@@ -34,7 +54,7 @@ class ApiService {
     );
     final data = jsonDecode(response.body) as Map<String, dynamic>;
     if (response.statusCode == 200 && data['success'] == true) {
-      _token = data['token'] as String?;
+      await _persistToken(data['token'] as String?);
       return data;
     }
     throw ApiException(data['message'] as String? ?? 'Erreur de connexion', response.statusCode);
@@ -67,7 +87,7 @@ class ApiService {
       throw ApiException('Réponse invalide du serveur', response.statusCode);
     }
     if ((response.statusCode == 200 || response.statusCode == 201) && data['success'] == true) {
-      _token = data['token'] as String?;
+      await _persistToken(data['token'] as String?);
       return data;
     }
     throw ApiException(_formatApiErrors(data), response.statusCode);
@@ -107,6 +127,41 @@ class ApiService {
     return list.map((e) => PatientModel.fromJson(e as Map<String, dynamic>)).toList();
   }
 
+  static Future<PatientModel> updatePatientDoctorFields(
+    int id, {
+    String? medicalHistory,
+    String? diagnosis,
+    String? currentIllness,
+    String? prescribedTreatment,
+    String? doctorObservations,
+    String? preOpReport,
+    String? postOpReport,
+  }) async {
+    final body = <String, dynamic>{};
+    void put(String k, String? v) {
+      if (v != null) body[k] = v;
+    }
+
+    put('medical_history', medicalHistory);
+    put('diagnosis', diagnosis);
+    put('current_illness', currentIllness);
+    put('prescribed_treatment', prescribedTreatment);
+    put('doctor_observations', doctorObservations);
+    put('pre_op_report', preOpReport);
+    put('post_op_report', postOpReport);
+
+    final response = await http.patch(
+      Uri.parse('${ApiConfig.baseUrl}/patients/$id'),
+      headers: _headers,
+      body: jsonEncode(body),
+    );
+    final data = jsonDecode(response.body) as Map<String, dynamic>;
+    if (response.statusCode != 200 || data['success'] != true) {
+      throw ApiException(_formatApiErrors(data), response.statusCode);
+    }
+    return PatientModel.fromJson(data['data'] as Map<String, dynamic>);
+  }
+
   static Future<PatientModel> getPatient(int id) async {
     final response = await http.get(Uri.parse('${ApiConfig.baseUrl}/patients/$id'), headers: _headers);
     final data = jsonDecode(response.body) as Map<String, dynamic>;
@@ -116,11 +171,134 @@ class ApiService {
     return PatientModel.fromJson(data['data'] as Map<String, dynamic>);
   }
 
+  static Future<List<NotificationModel>> getNotifications({bool? unread, int limit = 50}) async {
+    final qp = <String, String>{'limit': '$limit'};
+    if (unread != null) qp['unread'] = unread ? 'true' : 'false';
+    final uri = Uri.parse('${ApiConfig.baseUrl}/notifications').replace(queryParameters: qp);
+    final response = await http.get(uri, headers: _headers);
+    final data = jsonDecode(response.body) as Map<String, dynamic>;
+    if (response.statusCode != 200 || data['success'] != true) {
+      throw ApiException(data['message'] as String? ?? 'Erreur', response.statusCode);
+    }
+    final list = data['data'] as List<dynamic>? ?? [];
+    return list.map((e) => NotificationModel.fromJson(e as Map<String, dynamic>)).toList();
+  }
+
+  static Future<NotificationModel> acknowledgeNotification(int id) async {
+    final response = await http.patch(
+      Uri.parse('${ApiConfig.baseUrl}/notifications/$id/acknowledge'),
+      headers: _headers,
+    );
+    final data = jsonDecode(response.body) as Map<String, dynamic>;
+    if (response.statusCode != 200 || data['success'] != true) {
+      throw ApiException(data['message'] as String? ?? 'Erreur', response.statusCode);
+    }
+    return NotificationModel.fromJson(data['data'] as Map<String, dynamic>);
+  }
+
+  static Future<List<AlertModel>> getAlerts({String? status, int limit = 200}) async {
+    final qp = <String, String>{'limit': '$limit'};
+    if (status != null && status.isNotEmpty) qp['status'] = status;
+    final uri = Uri.parse('${ApiConfig.baseUrl}/alerts').replace(queryParameters: qp);
+    final response = await http.get(uri, headers: _headers);
+    final data = jsonDecode(response.body) as Map<String, dynamic>;
+    if (response.statusCode != 200 || data['success'] != true) {
+      throw ApiException(data['message'] as String? ?? 'Erreur', response.statusCode);
+    }
+    final list = data['data'] as List<dynamic>? ?? [];
+    return list.map((e) => AlertModel.fromJson(e as Map<String, dynamic>)).toList();
+  }
+
+  static Future<void> acknowledgeAlert(int id) async {
+    final response = await http.patch(
+      Uri.parse('${ApiConfig.baseUrl}/alerts/$id/acknowledge'),
+      headers: _headers,
+    );
+    final data = jsonDecode(response.body) as Map<String, dynamic>;
+    if (response.statusCode != 200 || data['success'] != true) {
+      throw ApiException(data['message'] as String? ?? 'Erreur', response.statusCode);
+    }
+  }
+
   static Future<void> logout() async {
     try {
       await http.post(Uri.parse('${ApiConfig.baseUrl}/auth/logout'), headers: _headers);
     } finally {
-      _token = null;
+      await _persistToken(null);
+    }
+  }
+
+  // ---------------------------
+  // Doctor availability (RBAC: doctor)
+  // ---------------------------
+
+  /// GET /doctor/availability (met à jour last_seen_at côté API)
+  static Future<Map<String, dynamic>> doctorAvailabilityGet() async {
+    final response = await http.get(Uri.parse('${ApiConfig.baseUrl}/doctor/availability'), headers: _headers);
+    final data = jsonDecode(response.body) as Map<String, dynamic>;
+    if (response.statusCode != 200 || data['success'] != true) {
+      throw ApiException(data['message'] as String? ?? 'Erreur', response.statusCode);
+    }
+    return (data['data'] as Map?)?.cast<String, dynamic>() ?? <String, dynamic>{};
+  }
+
+  /// PATCH /doctor/availability (change le statut et broadcast vers le web)
+  static Future<Map<String, dynamic>> doctorAvailabilitySet(String status) async {
+    final response = await http.patch(
+      Uri.parse('${ApiConfig.baseUrl}/doctor/availability'),
+      headers: _headers,
+      body: jsonEncode({'status': status}),
+    );
+    final data = jsonDecode(response.body) as Map<String, dynamic>;
+    if (response.statusCode != 200 || data['success'] != true) {
+      throw ApiException(data['message'] as String? ?? 'Erreur', response.statusCode);
+    }
+    return (data['data'] as Map?)?.cast<String, dynamic>() ?? <String, dynamic>{};
+  }
+
+  // ---------------------------
+  // Nursing notes (RBAC: nurse)
+  // ---------------------------
+
+  static Future<List<NursingNoteModel>> getNursingNotes(int patientId) async {
+    final response = await http.get(Uri.parse('${ApiConfig.baseUrl}/patients/$patientId/nursing-notes'), headers: _headers);
+    final data = jsonDecode(response.body) as Map<String, dynamic>;
+    if (response.statusCode != 200 || data['success'] != true) {
+      throw ApiException(data['message'] as String? ?? 'Erreur', response.statusCode);
+    }
+    final list = (data['data'] as List<dynamic>? ?? []);
+    return list.map((e) => NursingNoteModel.fromJson(e as Map<String, dynamic>)).toList();
+  }
+
+  static Future<NursingNoteModel> createNursingNote(int patientId, String note) async {
+    final response = await http.post(
+      Uri.parse('${ApiConfig.baseUrl}/patients/$patientId/nursing-notes'),
+      headers: _headers,
+      body: jsonEncode({'note': note}),
+    );
+    final data = jsonDecode(response.body) as Map<String, dynamic>;
+    if (response.statusCode != 201 && response.statusCode != 200) {
+      throw ApiException(data['message'] as String? ?? 'Erreur', response.statusCode);
+    }
+    return NursingNoteModel.fromJson(data['data'] as Map<String, dynamic>);
+  }
+
+  static Future<void> signalUrgent(
+    int patientId, {
+    required String message,
+    String priority = 'urgent',
+  }) async {
+    final response = await http.post(
+      Uri.parse('${ApiConfig.baseUrl}/patients/$patientId/nursing-notes/signal-urgent'),
+      headers: _headers,
+      body: jsonEncode({
+        'message': message,
+        'priority': priority,
+      }),
+    );
+    final data = jsonDecode(response.body) as Map<String, dynamic>;
+    if (response.statusCode != 200 || data['success'] != true) {
+      throw ApiException(data['message'] as String? ?? 'Erreur', response.statusCode);
     }
   }
 
@@ -175,6 +353,18 @@ class ApiService {
   /// GET /api/lab-documents — PDF du laboratoire pour le patient connecté.
   static Future<List<LabDocumentModel>> getLabDocuments() async {
     final response = await http.get(Uri.parse('${ApiConfig.baseUrl}/lab-documents'), headers: _headers);
+    final data = jsonDecode(response.body) as Map<String, dynamic>;
+    if (response.statusCode != 200 || data['success'] != true) {
+      throw ApiException(data['message'] as String? ?? 'Erreur', response.statusCode);
+    }
+    final list = data['data'] as List<dynamic>? ?? [];
+    return list.map((e) => LabDocumentModel.fromJson(e as Map<String, dynamic>)).toList();
+  }
+
+  /// GET /api/lab-documents?patient_id= — pour médecin/admin
+  static Future<List<LabDocumentModel>> getLabDocumentsForPatient(int patientId) async {
+    final uri = Uri.parse('${ApiConfig.baseUrl}/lab-documents').replace(queryParameters: {'patient_id': '$patientId'});
+    final response = await http.get(uri, headers: _headers);
     final data = jsonDecode(response.body) as Map<String, dynamic>;
     if (response.statusCode != 200 || data['success'] != true) {
       throw ApiException(data['message'] as String? ?? 'Erreur', response.statusCode);
@@ -316,6 +506,35 @@ class ApiService {
       throw ApiException(data['message'] as String? ?? 'Erreur', response.statusCode);
     }
     return PaymentBalanceModel.fromJson(data['data'] as Map<String, dynamic>);
+  }
+
+  /// Staff: GET /api/payments/balance?patient_id= — bilan d'un patient précis.
+  static Future<PaymentBalanceModel> getPaymentBalanceForPatient(int patientId) async {
+    final uri = Uri.parse('${ApiConfig.baseUrl}/payments/balance').replace(queryParameters: {'patient_id': '$patientId'});
+    final response = await http.get(uri, headers: _headers);
+    final data = jsonDecode(response.body) as Map<String, dynamic>;
+    if (response.statusCode != 200 || data['success'] != true) {
+      throw ApiException(data['message'] as String? ?? 'Erreur', response.statusCode);
+    }
+    return PaymentBalanceModel.fromJson(data['data'] as Map<String, dynamic>);
+  }
+
+  /// Staff: POST /api/patients/{patientId}/billing/items — prix auto côté API.
+  static Future<Map<String, dynamic>> addPatientBillingItem({
+    required int patientId,
+    required String kind, // visit, medication, analysis, meal
+    required String label,
+  }) async {
+    final response = await http.post(
+      Uri.parse('${ApiConfig.baseUrl}/patients/$patientId/billing/items'),
+      headers: _headers,
+      body: jsonEncode({'kind': kind, 'label': label}),
+    );
+    final data = jsonDecode(response.body) as Map<String, dynamic>;
+    if (response.statusCode != 201 && response.statusCode != 200) {
+      throw ApiException(data['message'] as String? ?? 'Erreur', response.statusCode);
+    }
+    return data;
   }
 
   /// GET /api/payments — tous les paiements du patient connecté.

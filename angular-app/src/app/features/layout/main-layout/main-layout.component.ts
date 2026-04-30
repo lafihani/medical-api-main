@@ -8,6 +8,7 @@ import { ThemeService } from '../../../core/services/theme.service';
 import { ApiService } from '../../../core/services/api.service';
 import { AppTranslateService } from '../../../core/services/translate.service';
 import { PortalService } from '../../../core/services/portal.service';
+import { NotificationRealtimeService } from '../../../core/services/notification-realtime.service';
 
 @Component({
   selector: 'app-main-layout',
@@ -23,6 +24,7 @@ export class MainLayoutComponent implements OnInit {
   translate = inject(AppTranslateService);
   private api = inject(ApiService);
   portal = inject(PortalService);
+  private realtime = inject(NotificationRealtimeService);
 
   user = this.auth.user;
   sidebarOpen = signal(false);
@@ -38,6 +40,8 @@ export class MainLayoutComponent implements OnInit {
         return 'Médecin';
       case 'nurse':
         return 'Infirmier';
+      case 'secretary':
+        return 'Réception';
       case 'lab':
         return 'Laboratoire';
       case 'accountant':
@@ -54,6 +58,17 @@ export class MainLayoutComponent implements OnInit {
       this.api.getDashboardStats().subscribe({
         next: (r) => r.success && r.data && this.alertsCount.set(r.data.alerts),
         error: () => {},
+      });
+    }
+
+    // Réception temps réel des notifications (inclut Réception pour disponibilité médecins).
+    if (seg === 'admin' || seg === 'doctor' || seg === 'nurse' || seg === 'secretary') {
+      this.realtime.start();
+      this.realtime.notifications$.subscribe((n) => {
+        // Badge simple: incrémenter sur nouvelles notifications non lues.
+        if (!n.read_at) {
+          this.alertsCount.update((v) => Math.min(99, (v ?? 0) + 1));
+        }
       });
     }
   }

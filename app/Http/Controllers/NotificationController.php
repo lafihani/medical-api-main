@@ -100,6 +100,7 @@ class NotificationController extends Controller
         if ($user->isAdmin()) return 'admin';
         if ($user->isDoctor()) return 'doctor';
         if (method_exists($user, 'isNurse') && $user->isNurse()) return 'nurse';
+        if (method_exists($user, 'isSecretary') && $user->isSecretary()) return 'secretary';
         if ($user->isLaboratory()) return 'laboratory';
         if ($user->isAccountant()) return 'accountant';
         return 'admin';

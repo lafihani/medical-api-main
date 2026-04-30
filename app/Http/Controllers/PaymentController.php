@@ -3,7 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Models\Patient;
+use App\Models\PatientBillableItem;
 use App\Models\Payment;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Http;
@@ -26,7 +28,7 @@ class PaymentController extends Controller
                 return response()->json(['success' => true, 'data' => $this->emptyBalance()]);
             }
             $patientId = $patient->id;
-        } elseif ($user->isAdmin() || $user->isAccountant()) {
+        } elseif ($user->isAdmin() || $user->isAccountant() || $user->isSecretary() || $user->isDoctor() || $user->isNurse()) {
             $patientId = $patientId ? (int) $patientId : null;
             if (! $patientId) {
                 return response()->json(['success' => false, 'message' => 'patient_id requis'], 422);
@@ -39,6 +41,13 @@ class PaymentController extends Controller
         if (! $patient) {
             return response()->json(['success' => false, 'message' => 'Patient not found'], 404);
         }
+
+        // Contrôles d'accès staff
+        if ($user->isDoctor() && (int) $patient->assigned_doctor_id !== (int) $user->id) {
+            return response()->json(['success' => false, 'message' => 'Unauthorized'], 403);
+        }
+        // Infirmier: accès lecture global (comme ailleurs dans le projet).
+        // Réception: accès lecture global (bilan) pour préparer le paiement.
 
         return response()->json([
             'success' => true,
@@ -273,6 +282,7 @@ class PaymentController extends Controller
             'amount' => $amount,
             'currency' => strtoupper($pi['currency'] ?? 'eur'),
             'paid_at' => now(),
+            'status' => 'paid',
             'provider' => 'stripe',
             'external_id' => $piId,
         ]);
@@ -290,7 +300,7 @@ class PaymentController extends Controller
             'total_due' => 0,
             'total_paid' => 0,
             'remaining' => 0,
-            'currency' => 'TND',
+            'currency' => (string) config('clinova_pricing.currency', 'TND'),
             'billing_breakdown' => [],
             'payments' => [],
         ];
@@ -298,23 +308,37 @@ class PaymentController extends Controller
 
     private function computeBalancePayload(Patient $patient): array
     {
-        $currency = 'TND';
-        $paid = (float) Payment::where('patient_id', $patient->id)->sum('amount');
+        $currency = (string) config('clinova_pricing.currency', 'TND');
+        $paidQuery = Payment::where('patient_id', $patient->id)->where('status', 'paid');
+        $paid = (float) (clone $paidQuery)->sum('amount');
 
-        $fromPatient = $patient->billing_total_due !== null ? (float) $patient->billing_total_due : null;
-        $fromPayments = (float) Payment::where('patient_id', $patient->id)->max('total_amount');
-        $totalDue = $fromPatient ?? ($fromPayments > 0 ? $fromPayments : 0);
+        // Nouveau bilan automatique : somme des actes enregistrés.
+        $items = PatientBillableItem::query()
+            ->where('patient_id', (int) $patient->id)
+            ->orderByRaw('COALESCE(performed_at, created_at) ASC')
+            ->orderBy('id')
+            ->get(['id', 'kind', 'label', 'amount', 'performed_at', 'created_at']);
 
-        if ($totalDue <= 0 && $patient->billing_breakdown && is_array($patient->billing_breakdown)) {
-            $sumLines = collect($patient->billing_breakdown)->sum(fn ($l) => (float) ($l['amount'] ?? 0));
-            if ($sumLines > 0) {
-                $totalDue = $sumLines;
-            }
-        }
+        $autoTotal = (float) $items->sum(fn ($i) => (float) $i->amount);
+        $useAuto = $autoTotal > 0.009;
+
+        $billingBreakdown = $useAuto
+            ? $items->map(function ($i) {
+                $dt = $i->performed_at ?? $i->created_at;
+                $when = $dt ? Carbon::parse($dt)->format('d/m/Y H:i') : '';
+                $prefix = $i->kind ? strtoupper((string) $i->kind) : 'ACTE';
+                return [
+                    'label' => trim($prefix . ($when ? " • $when" : '') . ' — ' . (string) $i->label),
+                    'amount' => (float) $i->amount,
+                ];
+            })->values()->all()
+            : ($patient->billing_breakdown ?? []);
+
+        $totalDue = $useAuto ? $autoTotal : $this->resolveBillingTotalDue($patient);
 
         $remaining = max(0, round($totalDue - $paid, 2));
 
-        $last = Payment::where('patient_id', $patient->id)->orderByDesc('paid_at')->orderByDesc('id')->first();
+        $last = (clone $paidQuery)->orderByDesc('paid_at')->orderByDesc('id')->first();
         if ($last && $last->currency) {
             $currency = $last->currency;
         }
@@ -324,15 +348,36 @@ class PaymentController extends Controller
             'total_paid' => round($paid, 2),
             'remaining' => $remaining,
             'currency' => $currency,
-            'billing_breakdown' => $patient->billing_breakdown ?? [],
+            'billing_breakdown' => $billingBreakdown,
             'billing_notes' => $patient->billing_notes,
             'payments' => Payment::where('patient_id', $patient->id)
-                ->orderByDesc('paid_at')
+                ->orderByRaw('COALESCE(paid_at, created_at) DESC')
                 ->orderByDesc('id')
                 ->take(20)
-                ->get(['id', 'amount', 'total_amount', 'currency', 'paid_at', 'provider', 'receipt_number'])
+                ->get(['id', 'amount', 'total_amount', 'currency', 'paid_at', 'status', 'provider', 'receipt_number'])
                 ->values(),
         ];
+    }
+
+    /**
+     * Montant total dû affiché pour le patient (facturation).
+     */
+    private function resolveBillingTotalDue(Patient $patient): float
+    {
+        $fromPatient = $patient->billing_total_due !== null ? (float) $patient->billing_total_due : null;
+        $fromPayments = (float) Payment::where('patient_id', $patient->id)
+            ->where('status', 'paid')
+            ->max('total_amount');
+        $totalDue = $fromPatient ?? ($fromPayments > 0 ? $fromPayments : 0);
+
+        if ($totalDue <= 0 && $patient->billing_breakdown && is_array($patient->billing_breakdown)) {
+            $sumLines = collect($patient->billing_breakdown)->sum(fn ($l) => (float) ($l['amount'] ?? 0));
+            if ($sumLines > 0) {
+                $totalDue = $sumLines;
+            }
+        }
+
+        return round((float) $totalDue, 2);
     }
 
     /**
@@ -372,11 +417,12 @@ class PaymentController extends Controller
         }
 
         $validator = Validator::make($request->all(), [
-            'patient_id' => 'nullable|exists:patients,id',
+            'patient_id' => 'required|exists:patients,id',
             'amount' => 'required|numeric|min:0.01',
-            'total_amount' => 'required|numeric|min:0',
+            'total_amount' => 'nullable|numeric|min:0',
             'currency' => 'nullable|string|max:8',
             'paid_at' => 'nullable|date',
+            'status' => 'nullable|string|in:paid,pending',
 
             'payer_name' => 'nullable|string|max:255',
             'national_id' => 'nullable|string|max:100',
@@ -394,22 +440,47 @@ class PaymentController extends Controller
             ], 422);
         }
 
-        $patient = $request->filled('patient_id') ? Patient::with('user')->find((int) $request->patient_id) : null;
+        $patient = Patient::with('user')->find((int) $request->patient_id);
+        if (! $patient) {
+            return response()->json(['success' => false, 'message' => 'Patient not found'], 404);
+        }
+
+        $status = $request->input('status', 'paid');
+        if (! in_array($status, ['paid', 'pending'], true)) {
+            $status = 'paid';
+        }
+
+        $amount = round((float) $request->amount, 2);
+        $billingDue = $this->resolveBillingTotalDue($patient);
+        $totalAmount = $request->filled('total_amount')
+            ? round((float) $request->total_amount, 2)
+            : max($billingDue, $amount);
+        if ($totalAmount < $amount) {
+            $totalAmount = $amount;
+        }
+
+        $paidAt = null;
+        if ($status === 'paid') {
+            $paidAt = $request->filled('paid_at')
+                ? Carbon::parse($request->input('paid_at'))
+                : now();
+        }
 
         $payment = Payment::create([
             'receipt_number' => (string) Str::uuid(),
-            'patient_id' => $patient?->id,
+            'patient_id' => $patient->id,
             'recorded_by' => $user->id,
-            'payer_name' => $request->payer_name ?: ($patient?->user?->name),
+            'payer_name' => $request->payer_name ?: ($patient->user?->name),
             'national_id' => $request->national_id,
-            'email' => $request->email ?: ($patient?->user?->email),
-            'phone' => $request->phone ?: ($patient?->phone),
+            'email' => $request->email ?: ($patient->user?->email),
+            'phone' => $request->phone ?: ($patient->phone),
             'city' => $request->city,
             'file_label' => $request->file_label,
-            'total_amount' => $request->total_amount,
-            'amount' => $request->amount,
+            'total_amount' => $totalAmount,
+            'amount' => $amount,
             'currency' => $request->currency ?: 'TND',
-            'paid_at' => $request->filled('paid_at') ? $request->paid_at : now(),
+            'paid_at' => $paidAt,
+            'status' => $status,
             'provider' => 'manual',
         ]);
 
@@ -432,6 +503,13 @@ class PaymentController extends Controller
             return response()->json(['success' => false, 'message' => 'Payment not found'], 404);
         }
 
+        if ($payment->status !== 'paid' || ! $payment->paid_at) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Reçu disponible uniquement pour un paiement confirmé (statut payé).',
+            ], 422);
+        }
+
         if ($user->isPatient()) {
             $patient = Patient::where('user_id', $user->id)->first();
             if (! $patient || (int) $payment->patient_id !== (int) $patient->id) {
@@ -442,6 +520,7 @@ class PaymentController extends Controller
         }
 
         $paidSoFar = Payment::where('patient_id', $payment->patient_id)
+            ->where('status', 'paid')
             ->whereNotNull('paid_at')
             ->where('paid_at', '<=', $payment->paid_at)
             ->sum('amount');

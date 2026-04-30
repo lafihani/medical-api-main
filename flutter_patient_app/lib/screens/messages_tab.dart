@@ -130,85 +130,88 @@ class _MessagesTabState extends State<MessagesTab> {
           child: RefreshIndicator(
             color: AppTheme.primary,
             onRefresh: _load,
-            child: SingleChildScrollView(
+            child: ListView(
               physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(16, 20, 16, 12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const ClinovaSectionHeader(
-                    title: 'Messagerie',
-                    subtitle: 'Échangez en toute sécurité avec votre médecin.',
-                    icon: Icons.chat_bubble_rounded,
-                  ),
-                  const SizedBox(height: 18),
-                  if (_loading)
-                    const Center(child: Padding(padding: EdgeInsets.all(24), child: CircularProgressIndicator()))
-                  else if (_error != null)
-                    ClinovaSurfaceCard(
-                      padding: const EdgeInsets.all(16),
-                      child: Text(_error!, style: const TextStyle(color: Colors.red)),
-                    )
-                  else if (_messages.isEmpty)
-                    ClinovaSurfaceCard(
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 20),
-                        child: Center(
-                          child: Text(
-                            _doctorId != null
-                                ? 'Aucun message pour l’instant. Vous pouvez écrire à votre médecin ci-dessous.'
-                                : 'Aucun message. Dès qu’une opération est enregistrée avec un médecin, vous pourrez échanger ici.',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(color: AppTheme.textMuted, height: 1.4),
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+              children: [
+                const ClinovaPageHeader(
+                  title: 'Messagerie',
+                  subtitle: 'Échangez en toute sécurité avec votre médecin.',
+                  icon: Icons.chat_bubble_rounded,
+                ),
+                const SizedBox(height: 16),
+                if (_loading)
+                  const Center(child: Padding(padding: EdgeInsets.all(24), child: CircularProgressIndicator()))
+                else if (_error != null)
+                  ClinovaModernCard(
+                    child: Text(_error!, style: TextStyle(color: Colors.red.shade800, fontWeight: FontWeight.w700)),
+                  )
+                else if (_messages.isEmpty)
+                  ClinovaModernCard(
+                    child: ClinovaEmptyState(
+                      title: 'Aucun message',
+                      text: _doctorId != null
+                          ? 'Aucun message pour l’instant. Vous pouvez écrire à votre médecin ci-dessous.'
+                          : 'Aucun message. Dès qu’une opération est enregistrée avec un médecin, vous pourrez échanger ici.',
+                      icon: Icons.chat_bubble_outline_rounded,
+                    ),
+                  )
+                else
+                  ..._messages.map((m) {
+                    final isMe = m.senderId == _currentUserId;
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: Align(
+                        alignment: isMe ? Alignment.centerRight : Alignment.centerLeft,
+                        child: Container(
+                          constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.82),
+                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                          decoration: BoxDecoration(
+                            gradient: isMe ? AppTheme.heroGradient : null,
+                            color: isMe ? null : AppTheme.surface.withValues(alpha: 0.92),
+                            border: isMe ? null : Border.all(color: AppTheme.border),
+                            borderRadius: BorderRadius.circular(18),
+                            boxShadow: isMe ? AppTheme.cardShadow : AppTheme.cardShadow,
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              if (m.attachmentUrl != null)
+                                Padding(
+                                  padding: const EdgeInsets.only(bottom: 6),
+                                  child: InkWell(
+                                    onTap: () async {
+                                      try {
+                                        await launchUrl(Uri.parse(m.attachmentUrl!), mode: LaunchMode.externalApplication);
+                                      } catch (_) {}
+                                    },
+                                    child: Text(
+                                      '📎 Fichier joint',
+                                      style: TextStyle(
+                                        fontSize: 13,
+                                        color: isMe ? Colors.white70 : AppTheme.primary,
+                                        decoration: TextDecoration.underline,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              Text(
+                                m.content,
+                                style: TextStyle(color: isMe ? Colors.white : AppTheme.text, fontSize: 15, fontWeight: FontWeight.w600, height: 1.35),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                m.createdAt ?? '',
+                                style: TextStyle(fontSize: 11, color: isMe ? Colors.white70 : AppTheme.textMuted, fontWeight: FontWeight.w700),
+                              ),
+                            ],
                           ),
                         ),
                       ),
-                    )
-                  else
-                    ..._messages.map((m) {
-                      final isMe = m.senderId == _currentUserId;
-                      return Padding(
-                        padding: const EdgeInsets.only(bottom: 12),
-                        child: Align(
-                          alignment: isMe ? Alignment.centerRight : Alignment.centerLeft,
-                          child: Container(
-                            constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.8),
-                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                            decoration: BoxDecoration(
-                              gradient: isMe
-                                  ? AppTheme.heroGradient
-                                  : null,
-                              color: isMe ? null : AppTheme.surface,
-                              border: isMe ? null : Border.all(color: AppTheme.border),
-                              borderRadius: BorderRadius.circular(18),
-                              boxShadow: isMe ? AppTheme.cardShadow : null,
-                            ),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                if (m.attachmentUrl != null)
-                                  Padding(
-                                    padding: const EdgeInsets.only(bottom: 6),
-                                    child: InkWell(
-                                      onTap: () async {
-                                        try {
-                                          await launchUrl(Uri.parse(m.attachmentUrl!), mode: LaunchMode.externalApplication);
-                                        } catch (_) {}
-                                      },
-                                      child: Text('📎 Fichier joint', style: TextStyle(fontSize: 13, color: isMe ? Colors.white70 : AppTheme.primary, decoration: TextDecoration.underline)),
-                                    ),
-                                  ),
-                                Text(m.content, style: TextStyle(color: isMe ? Colors.white : Colors.black87, fontSize: 15)),
-                                const SizedBox(height: 4),
-                                Text(m.createdAt ?? '', style: TextStyle(fontSize: 11, color: isMe ? Colors.white70 : AppTheme.textMuted)),
-                              ],
-                            ),
-                          ),
-                        ),
-                      );
-                    }),
-                ],
-              ),
+                    );
+                  }),
+              ],
             ),
           ),
         ),

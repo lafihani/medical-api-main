@@ -37,8 +37,11 @@
     "ROLES": {
       "ADMIN": "Administrateur",
       "DOCTOR": "Médecin",
+      "NURSE": "Infirmier",
+      "SECRETARY": "Réception",
       "PATIENT": "Patient",
-      "LABORATORY": "Laboratoire"
+      "LABORATORY": "Laboratoire",
+      "ACCOUNTANT": "Comptable"
     },
     "CREATE_PROFILE": "Rejoindre",
     "ALREADY_REGISTERED": "Déjà inscrit ?",

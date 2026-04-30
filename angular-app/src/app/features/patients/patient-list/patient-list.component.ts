@@ -59,7 +59,7 @@ export class PatientListComponent implements OnInit {
   }
 
   canAdd(): boolean {
-    return this.auth.isAdmin();
+    return this.auth.isAdmin() || this.auth.hasRole('Secretary');
   }
 
   isLabPortal(): boolean {

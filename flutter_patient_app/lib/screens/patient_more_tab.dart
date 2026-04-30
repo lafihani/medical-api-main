@@ -17,11 +17,11 @@ class PatientMoreTab extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context)!;
     return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(16, 20, 16, 32),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          ClinovaSectionHeader(
+          ClinovaPageHeader(
             title: l.moreTabTitle,
             subtitle: l.moreTabSubtitle,
             icon: Icons.apps_rounded,
@@ -90,7 +90,7 @@ class PatientMoreTab extends StatelessWidget {
         child: InkWell(
           onTap: onTap,
           borderRadius: BorderRadius.circular(16),
-          child: ClinovaSurfaceCard(
+            child: ClinovaModernCard(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             child: Row(
               children: [
@@ -132,13 +132,7 @@ class _SubPageScaffold extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: Text(title),
-        backgroundColor: AppTheme.primary,
-        foregroundColor: Colors.white,
-        elevation: 0,
-        surfaceTintColor: Colors.transparent,
-      ),
+      appBar: AppBar(title: Text(title)),
       body: Container(
         width: double.infinity,
         height: double.infinity,

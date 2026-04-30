@@ -1,50 +1,78 @@
-<div class="container-fluid py-3">
-  <div class="d-flex align-items-center justify-content-between mb-3">
+<div class="container-fluid notification-page">
+  <div class="page-head">
     <div>
-      <h1 class="h5 mb-1">Notifications</h1>
-      <div class="text-muted small">Espace {{ portal.seg() }}</div>
+      <h1 class="page-title">Notifications</h1>
+      <div class="page-subtitle text-muted">Espace {{ portal.seg() }} — réception en temps réel</div>
     </div>
-    <button type="button" class="btn btn-outline-secondary btn-sm" (click)="load()">
-      <i class="bi bi-arrow-clockwise me-1"></i>Rafraîchir
-    </button>
+    <div class="page-actions">
+      <button type="button" class="btn btn-sm btn-outline-secondary" (click)="load()">
+        <i class="bi bi-arrow-clockwise me-2"></i>Rafraîchir
+      </button>
+    </div>
   </div>
 
   @if (loading) {
-    <div class="text-muted">Chargement…</div>
+    <div class="card card-modern">
+      <div class="card-body py-5 text-center">
+        <div class="spinner-border text-primary" role="status"></div>
+        <div class="text-muted mt-2">Chargement…</div>
+      </div>
+    </div>
   } @else if (error) {
     <div class="alert alert-danger">{{ error }}</div>
   } @else if (!items.length) {
-    <div class="alert alert-light border">Aucune notification.</div>
+    <div class="card card-modern empty-card">
+      <div class="card-body text-center py-5">
+        <div class="empty-icon"><i class="bi bi-bell"></i></div>
+        <div class="empty-title">Aucune notification</div>
+        <div class="empty-text text-muted">Les nouvelles notifications apparaîtront ici.</div>
+      </div>
+    </div>
   } @else {
-    <div class="list-group">
+    <div class="notif-list">
       @for (n of items; track n.id) {
-        <div class="list-group-item list-group-item-action">
-          <div class="d-flex align-items-start justify-content-between gap-3">
-            <div class="flex-grow-1">
-              <div class="d-flex align-items-center gap-2 mb-1">
-                <span class="badge" [class.bg-danger]="n.priority === 'urgent'" [class.bg-secondary]="n.priority !== 'urgent'">
-                  {{ n.priority === 'urgent' ? 'URGENT' : 'INFO' }}
-                </span>
-                <span class="fw-semibold">{{ n.title }}</span>
-                @if (!n.read_at) {
-                  <span class="badge bg-primary">Nouveau</span>
+        <div class="card card-modern notif-item" [class.notif-item--unread]="!n.read_at">
+          <div class="card-body">
+            <div class="notif-row">
+              <div class="notif-main">
+                <div class="notif-title-row">
+                  <span class="pill" [class.pill--danger]="n.priority === 'urgent'" [class.pill--muted]="n.priority !== 'urgent'">
+                    {{ n.priority === 'urgent' ? 'URGENT' : 'INFO' }}
+                  </span>
+                  @if (!n.read_at) { <span class="pill pill--new">Nouveau</span> }
+                  <div class="notif-title">{{ n.title }}</div>
+                </div>
+
+                @if (n.body) {
+                  <div class="notif-body text-muted" style="white-space: pre-line">{{ n.body }}</div>
+                }
+
+                <div class="notif-meta">
+                  <span>{{ n.created_at | date:'short' }}</span>
+                  @if (n.data && (n.data['patient_name'] || n.data['chamber_number'] || n.patient_id)) {
+                    <span class="dot">•</span>
+                    <span>
+                      {{ n.data['patient_name'] ?? ('Patient #' + n.patient_id) }}
+                      @if (n.data['chamber_number']) { <span class="text-muted"> · Chambre {{ n.data['chamber_number'] }}</span> }
+                    </span>
+                  }
+                </div>
+
+                @if (n.patient_id && (auth.isDoctor() || auth.isNurse() || auth.isAdmin())) {
+                  <a [routerLink]="['/', portal.seg(), 'patients', n.patient_id]" class="btn btn-sm btn-primary mt-2">
+                    <i class="bi bi-person-badge me-2"></i>Ouvrir la fiche patient
+                  </a>
                 }
               </div>
-              @if (n.body) {
-                <div class="text-muted small">{{ n.body }}</div>
-              }
-              <div class="text-muted small mt-1">
-                {{ n.created_at | date:'short' }}
-                @if (n.patient_id) { <span> · Patient #{{ n.patient_id }}</span> }
+
+              <div class="notif-actions">
+                <button type="button" class="btn btn-sm btn-outline-primary" [disabled]="!!n.read_at" (click)="markRead(n)" title="Marquer lu">
+                  <i class="bi bi-check2"></i>
+                </button>
+                <button type="button" class="btn btn-sm btn-outline-success" [disabled]="!!n.acknowledged_at" (click)="acknowledge(n)" title="Accuser réception">
+                  <i class="bi bi-hand-thumbs-up"></i>
+                </button>
               </div>
-            </div>
-            <div class="d-flex flex-column gap-2">
-              <button type="button" class="btn btn-outline-primary btn-sm" [disabled]="!!n.read_at" (click)="markRead(n)">
-                Marquer lu
-              </button>
-              <button type="button" class="btn btn-outline-success btn-sm" [disabled]="!!n.acknowledged_at" (click)="acknowledge(n)">
-                Accuser réception
-              </button>
             </div>
           </div>
         </div>

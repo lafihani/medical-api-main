@@ -6,7 +6,9 @@ import { ApiService } from '../../../core/services/api.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { PortalService } from '../../../core/services/portal.service';
 import { Patient } from '../../../core/models/patient.model';
+import { User } from '../../../core/models/user.model';
 import { apiConfig } from '../../../core/config/api.config';
+import { PaymentBalanceResponse } from '../../../core/services/api.service';
 
 @Component({
   selector: 'app-patient-detail',
@@ -30,6 +32,24 @@ export class PatientDetailComponent implements OnInit {
   billingLinesEdit: { label: string; amount: number }[] = [{ label: '', amount: 0 }];
   savingBilling = false;
 
+  // Bilan automatique (actes)
+  balance: PaymentBalanceResponse['data'] | null = null;
+  loadingBalance = false;
+  billingAddKind: 'medication' | 'analysis' | 'meal' | 'visit' = 'medication';
+  billingAddLabel = '';
+  billingAdding = false;
+  billingAddError = '';
+
+  /** Admin : orienter médecins / infirmiers vers ce patient */
+  doctors: Pick<User, 'id' | 'name' | 'username'>[] = [];
+  nurses: Pick<User, 'id' | 'name' | 'username'>[] = [];
+  notifyDoctorUserId: number | null = null;
+  notifyNurseIds: number[] = [];
+  notifyTitle = '';
+  notifyMessage = '';
+  notifySending = false;
+  notifyFeedback: { ok?: string; err?: string } | null = null;
+
   constructor(
     private route: ActivatedRoute,
     private api: ApiService,
@@ -43,7 +63,12 @@ export class PatientDetailComponent implements OnInit {
         next: (r) => {
           this.patient = r.data;
           this.syncBillingEdits();
+          this.loadBalance();
           this.loading = false;
+          if (this.auth.isAdmin()) {
+            this.loadDoctorsForNotify();
+            this.loadNursesForNotify();
+          }
         },
         error: (err) => {
           this.error = err.error?.message ?? 'Patient non trouvé';
@@ -89,6 +114,47 @@ export class PatientDetailComponent implements OnInit {
     this.billingLinesEdit = lines.length ? lines : [{ label: '', amount: 0 }];
   }
 
+  canManageAutoBilling(): boolean {
+    return this.auth.isAdmin() || this.auth.isDoctor() || this.auth.isNurse();
+  }
+
+  loadBalance(): void {
+    if (!this.patient) return;
+    this.loadingBalance = true;
+    this.api.getPaymentBalance(this.patient.id).subscribe({
+      next: (r) => {
+        this.loadingBalance = false;
+        this.balance = r.success ? r.data : null;
+      },
+      error: () => {
+        this.loadingBalance = false;
+        this.balance = null;
+      },
+    });
+  }
+
+  addBillableItem(): void {
+    if (!this.patient || !this.canManageAutoBilling() || this.billingAdding) return;
+    this.billingAddError = '';
+    const label = this.billingAddLabel.trim();
+    if (!label) {
+      this.billingAddError = 'Libellé requis.';
+      return;
+    }
+    this.billingAdding = true;
+    this.api.postPatientBillingItem(this.patient.id, { kind: this.billingAddKind, label }).subscribe({
+      next: () => {
+        this.billingAdding = false;
+        this.billingAddLabel = '';
+        this.loadBalance();
+      },
+      error: (e) => {
+        this.billingAdding = false;
+        this.billingAddError = e?.error?.message ?? 'Erreur';
+      },
+    });
+  }
+
   addBillingLine(): void {
     this.billingLinesEdit.push({ label: '', amount: 0 });
   }
@@ -132,5 +198,108 @@ export class PatientDetailComponent implements OnInit {
 
   getHealthIndicators() {
     return this.patient?.health_indicators ?? this.patient?.healthIndicators ?? [];
+  }
+
+  private loadDoctorsForNotify(): void {
+    this.api.getDoctors().subscribe({
+      next: (r) => {
+        if (r.success && r.data?.length) {
+          this.doctors = r.data.map((d) => ({ id: d.id, name: d.name, username: d.username }));
+          const assigned = this.patient?.assigned_doctor_id;
+          this.notifyDoctorUserId =
+            assigned && this.doctors.some((x) => x.id === assigned) ? assigned : null;
+        } else {
+          this.doctors = [];
+          this.notifyDoctorUserId = null;
+        }
+      },
+      error: () => {
+        this.doctors = [];
+        this.notifyDoctorUserId = null;
+      },
+    });
+  }
+
+  private loadNursesForNotify(): void {
+    this.api.getNurses().subscribe({
+      next: (r) => {
+        if (r.success && r.data?.length) {
+          this.nurses = r.data.map((n) => ({ id: n.id, name: n.name, username: n.username }));
+          const assigned = this.patient?.assigned_nurse_id;
+          if (assigned && this.nurses.some((x) => x.id === assigned)) {
+            this.notifyNurseIds = [assigned];
+          } else {
+            this.notifyNurseIds = [];
+          }
+        } else {
+          this.nurses = [];
+          this.notifyNurseIds = [];
+        }
+      },
+      error: () => {
+        this.nurses = [];
+        this.notifyNurseIds = [];
+      },
+    });
+  }
+
+  toggleNotifyNurse(id: number, checked: boolean): void {
+    if (checked) {
+      if (!this.notifyNurseIds.includes(id)) {
+        this.notifyNurseIds = [...this.notifyNurseIds, id];
+      }
+    } else {
+      this.notifyNurseIds = this.notifyNurseIds.filter((x) => x !== id);
+    }
+  }
+
+  isNotifyNurseChecked(id: number): boolean {
+    return this.notifyNurseIds.includes(id);
+  }
+
+  sendStaffOrientNotify(): void {
+    this.notifyFeedback = null;
+    if (!this.patient || !this.auth.isAdmin()) return;
+    const doctorId = this.notifyDoctorUserId;
+    const nurseIds = [...this.notifyNurseIds];
+    if (!doctorId && nurseIds.length === 0) {
+      this.notifyFeedback = { err: 'Sélectionnez au moins un médecin ou une infirmière.' };
+      return;
+    }
+    const msg = this.notifyMessage.trim();
+    if (!msg) {
+      this.notifyFeedback = { err: 'Saisissez un message.' };
+      return;
+    }
+    this.notifySending = true;
+    const title = this.notifyTitle.trim();
+    const body: {
+      message: string;
+      title?: string;
+      doctor_user_id?: number | null;
+      nurse_user_ids?: number[];
+    } = { message: msg };
+    if (title) body.title = title;
+    if (doctorId) body.doctor_user_id = doctorId;
+    if (nurseIds.length) body.nurse_user_ids = nurseIds;
+
+    this.api.adminNotifyStaffAboutPatient(this.patient.id, body).subscribe({
+      next: (res) => {
+        this.notifySending = false;
+        if (res.success) {
+          this.notifyFeedback = { ok: res.message ?? 'Notification envoyée.' };
+          this.notifyMessage = '';
+          this.notifyTitle = '';
+        } else {
+          this.notifyFeedback = { err: res.message ?? 'Échec' };
+        }
+      },
+      error: (e) => {
+        this.notifySending = false;
+        const err = e?.error;
+        const first = err?.errors ? (Object.values(err.errors)[0] as string[] | undefined)?.[0] : null;
+        this.notifyFeedback = { err: first ?? err?.message ?? 'Erreur réseau' };
+      },
+    });
   }
 }

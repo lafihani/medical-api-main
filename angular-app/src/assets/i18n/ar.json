@@ -37,8 +37,11 @@
     "ROLES": {
       "ADMIN": "مدير",
       "DOCTOR": "طبيب",
+      "NURSE": "ممرض/ة",
+      "SECRETARY": "الاستقبال",
       "PATIENT": "مريض",
-      "LABORATORY": "مختبر"
+      "LABORATORY": "مختبر",
+      "ACCOUNTANT": "محاسب"
     },
     "CREATE_PROFILE": "انضم",
     "ALREADY_REGISTERED": "مسجل بالفعل؟",

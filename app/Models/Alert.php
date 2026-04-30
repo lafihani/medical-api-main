@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\AlertStatus;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -28,6 +29,7 @@ class Alert extends Model
         'acknowledged_at' => 'datetime',
         'assigned_at' => 'datetime',
         'escalated_at' => 'datetime',
+        'status' => AlertStatus::class,
     ];
 
     /**
@@ -48,15 +50,24 @@ class Alert extends Model
      */
     public function acknowledge(): void
     {
-        $this->update(['status' => 'acknowledged', 'acknowledged_at' => now()]);
+        $status = $this->status instanceof AlertStatus ? $this->status : AlertStatus::tryFrom((string) $this->status);
+
+        if ($status === AlertStatus::Resolved || $status === AlertStatus::Expired || $status === AlertStatus::Cancelled) {
+            return;
+        }
+
+        $this->forceFill([
+            'status' => AlertStatus::Acknowledged,
+            'acknowledged_at' => $this->acknowledged_at ?: now(),
+        ])->save();
     }
 
     /**
-     * Check if alert is new
+     * Check if alert is sent (new)
      */
-    public function isNew(): bool
+    public function isSent(): bool
     {
-        return $this->status === 'new';
+        return (($this->status instanceof AlertStatus) ? $this->status : AlertStatus::tryFrom((string) $this->status)) === AlertStatus::Sent;
     }
 
     /**
@@ -64,6 +75,6 @@ class Alert extends Model
      */
     public function isAcknowledged(): bool
     {
-        return $this->status === 'acknowledged';
+        return (($this->status instanceof AlertStatus) ? $this->status : AlertStatus::tryFrom((string) $this->status)) === AlertStatus::Acknowledged;
     }
 }

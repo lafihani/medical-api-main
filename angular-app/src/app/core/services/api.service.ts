@@ -24,6 +24,17 @@ export interface ApiSingleResponse<T> {
   message?: string;
 }
 
+export interface PatientBillingItem {
+  id: number;
+  patient_id: number;
+  kind: string;
+  label: string;
+  amount: number;
+  performed_at?: string | null;
+  created_by_user_id?: number | null;
+  created_at?: string;
+}
+
 export interface NotificationListResponse {
   success: boolean;
   data: NotificationItem[];
@@ -46,10 +57,32 @@ export class ApiService {
   }
 
   // Dashboard (médecin / admin)
-  getDashboardStats(): Observable<{ success: boolean; data: { patients: number; doctors: number; appointments: number; alerts: number } }> {
-    return this.http.get<{ success: boolean; data: { patients: number; doctors: number; appointments: number; alerts: number } }>(
-      `${apiConfig.baseUrl}/dashboard/stats`
-    );
+  getDashboardStats(): Observable<{
+    success: boolean;
+    data: {
+      patients: number;
+      doctors: number;
+      appointments: number;
+      alerts: number;
+      secretaries?: number;
+      payments_today?: number;
+      payments_month?: number;
+      recent_payments?: DashboardRecentPayment[];
+    };
+  }> {
+    return this.http.get<{
+      success: boolean;
+      data: {
+        patients: number;
+        doctors: number;
+        appointments: number;
+        alerts: number;
+        secretaries?: number;
+        payments_today?: number;
+        payments_month?: number;
+        recent_payments?: DashboardRecentPayment[];
+      };
+    }>(`${apiConfig.baseUrl}/dashboard/stats`);
   }
 
   getDashboardChartData(days = 30): Observable<{ success: boolean; data: { labels: string[]; consultations: number[] } }> {
@@ -69,6 +102,13 @@ export class ApiService {
   getDoctors(): Observable<ApiListResponse<import('../models/user.model').User>> {
     return this.http.get<ApiListResponse<import('../models/user.model').User>>(
       `${apiConfig.baseUrl}/doctors`
+    );
+  }
+
+  /** Admin : liste des infirmiers (orientation / notifications). */
+  getNurses(): Observable<ApiListResponse<import('../models/user.model').User>> {
+    return this.http.get<ApiListResponse<import('../models/user.model').User>>(
+      `${apiConfig.baseUrl}/dashboard/nurses`
     );
   }
 
@@ -100,6 +140,34 @@ export class ApiService {
   adminAssignPatientDoctor(patientId: number, assigned_doctor_id: number | null): Observable<ApiSingleResponse<Patient>> {
     return this.http.post<ApiSingleResponse<Patient>>(`${apiConfig.baseUrl}/admin/patients/${patientId}/assign-doctor`, {
       assigned_doctor_id,
+    });
+  }
+
+  /** Admin : orienter médecin(s) et/ou infirmier(s) vers un patient (message + résumé patient). */
+  adminNotifyStaffAboutPatient(
+    patientId: number,
+    body: {
+      message: string;
+      title?: string;
+      doctor_user_id?: number | null;
+      nurse_user_ids?: number[];
+    }
+  ): Observable<{ success: boolean; message?: string; errors?: Record<string, string[]> }> {
+    return this.http.post<{ success: boolean; message?: string; errors?: Record<string, string[]> }>(
+      `${apiConfig.baseUrl}/patients/${patientId}/notify-staff`,
+      body
+    );
+  }
+
+  /** @deprecated Préférer adminNotifyStaffAboutPatient ; même endpoint côté API. */
+  adminNotifyDoctorAboutPatient(
+    patientId: number,
+    body: { doctor_user_id: number; message: string; title?: string }
+  ): Observable<{ success: boolean; message?: string; errors?: Record<string, string[]> }> {
+    return this.adminNotifyStaffAboutPatient(patientId, {
+      doctor_user_id: body.doctor_user_id,
+      message: body.message,
+      ...(body.title ? { title: body.title } : {}),
     });
   }
 
@@ -347,6 +415,17 @@ export class ApiService {
     return this.http.get<PaymentBalanceResponse>(url);
   }
 
+  /** Staff: ajouter un acte facturable (prix auto côté API). */
+  postPatientBillingItem(
+    patientId: number,
+    body: { kind: 'visit' | 'medication' | 'analysis' | 'meal'; label: string; performed_at?: string | null }
+  ): Observable<ApiSingleResponse<PatientBillingItem>> {
+    return this.http.post<ApiSingleResponse<PatientBillingItem>>(
+      `${apiConfig.baseUrl}/patients/${patientId}/billing/items`,
+      body
+    );
+  }
+
   // Notifications (staff web + patient mobile)
   getNotifications(params?: { unread?: boolean; limit?: number; audience?: string }): Observable<NotificationListResponse> {
     return this.http.get<NotificationListResponse>(`${apiConfig.baseUrl}/notifications`, {
@@ -466,7 +545,31 @@ export interface PaymentBalancePayload {
   currency: string;
   billing_breakdown: { label: string; amount: number }[];
   billing_notes?: string | null;
-  payments: { id: number; amount: string | number; total_amount: string | number; currency: string; paid_at: string | null; provider: string | null; receipt_number: string }[];
+  payments: {
+    id: number;
+    amount: string | number;
+    total_amount: string | number;
+    currency: string;
+    paid_at: string | null;
+    status?: string;
+    provider: string | null;
+    receipt_number: string;
+  }[];
+}
+
+export interface DashboardRecentPayment {
+  id: number;
+  patient_id: number | null;
+  amount: string | number;
+  total_amount: string | number;
+  currency: string;
+  paid_at: string | null;
+  status?: string;
+  provider: string | null;
+  receipt_number: string;
+  created_at?: string;
+  patient?: { user?: { name?: string } };
+  recordedBy?: { name?: string };
 }
 
 export interface PaymentBalanceResponse {
@@ -529,6 +632,8 @@ export interface PaymentRecord {
   total_amount: string | number;
   currency: string;
   paid_at: string | null;
+  created_at?: string;
+  status?: string;
   provider: string | null;
   receipt_number: string;
   recorded_by?: number | null;
@@ -539,9 +644,12 @@ export interface PaymentRecord {
 export interface PostPaymentBody {
   patient_id: number;
   amount: number;
-  total_amount: number;
+  /** Si omis, le backend utilise le montant dû du patient ou le montant versé. */
+  total_amount?: number;
   currency?: string;
   paid_at?: string;
+  /** paid = encaissé (défaut), pending = en attente de confirmation */
+  status?: 'paid' | 'pending';
   payer_name?: string;
   national_id?: string;
   email?: string;

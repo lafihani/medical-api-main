@@ -9,6 +9,7 @@ class Kernel extends ConsoleKernel
 {
     protected $commands = [
         \App\Console\Commands\EscalateAlerts::class,
+        \App\Console\Commands\EnsureAdminUser::class,
     ];
 
     /**

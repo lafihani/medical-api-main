@@ -37,13 +37,16 @@ export class PatientFormComponent implements OnInit {
     user_id: [0, [Validators.required, Validators.min(1)]],
     first_name: [''],
     last_name: [''],
-    age: [0, [Validators.required, Validators.min(0), Validators.max(150)]],
+    birth_date: ['', [Validators.required]],
+    admission_at: [''],
     gender: ['Male', Validators.required],
     phone: [''],
     address: [''],
+    chamber_number: [''],
   });
 
   operationForm = this.fb.nonNullable.group({
+    doctor_id: [0],
     operation_type: [''],
     operation_date: [''],
     operation_notes: [''],
@@ -52,17 +55,29 @@ export class PatientFormComponent implements OnInit {
   error = '';
   loading = false;
   users: { id: number; name: string; username: string }[] = [];
+  /** Évite d’afficher « aucun compte » avant la fin du chargement API. */
+  usersLoaded = false;
   doctors: User[] = [];
   selectedDoctorId: number | null = null;
   creationMode: 'existing' | 'new' = 'existing';
 
+  /** Compte patient mobile : admin ou secrétaire (même règles de mot de passe côté API). */
+  canCreateMobileAccount(): boolean {
+    return this.auth.isAdmin() || this.auth.hasRole('Secretary');
+  }
+
+  /** Rendez-vous / opération : (admin / médecin). La Réception ne doit plus voir ce bloc. */
+  canScheduleOperationOnPatientForm(): boolean {
+    return this.auth.isAdmin() || this.auth.isDoctor();
+  }
+
   newUserForm = this.fb.nonNullable.group(
     {
       name: ['', Validators.required],
-      username: ['', Validators.required],
+      username: [''],
       email: ['', [Validators.required, Validators.email]],
-      password: ['', [Validators.required, Validators.minLength(8), patientFormPasswordRules]],
-      password_confirmation: ['', Validators.required],
+      password: ['', [patientFormPasswordRules]],
+      password_confirmation: [''],
     },
     { validators: [patientFormPasswordsMatch] },
   );
@@ -79,41 +94,72 @@ export class PatientFormComponent implements OnInit {
             user_id: p.user_id,
             first_name: p.first_name ?? '',
             last_name: p.last_name ?? '',
-            age: p.age,
+            birth_date: (p as unknown as { birth_date?: string | null }).birth_date
+              ? String((p as unknown as { birth_date?: string | null }).birth_date).slice(0, 10)
+              : '',
+            admission_at: (p as unknown as { admission_at?: string | null }).admission_at
+              ? String((p as unknown as { admission_at?: string | null }).admission_at).slice(0, 10)
+              : '',
             gender: p.gender,
             phone: p.phone ?? '',
             address: p.address ?? '',
+            chamber_number: p.chamber_number ?? '',
           });
-          const ops = p.operations ?? [];
-          this.firstOperation = ops.length > 0 ? ops[0] : null;
-          if (this.firstOperation) {
-            const d = this.firstOperation.operation_date;
-            const dateStr = d ? (d.includes('T') ? d.slice(0, 10) : d.slice(0, 10)) : '';
-            this.operationForm.patchValue({
-              operation_type: this.firstOperation.operation_type ?? '',
-              operation_date: dateStr,
-              operation_notes: this.firstOperation.notes ?? '',
-            });
+          if (this.canScheduleOperationOnPatientForm()) {
+            const ops = p.operations ?? [];
+            this.firstOperation = ops.length > 0 ? ops[0] : null;
+            if (this.firstOperation) {
+              const d = this.firstOperation.operation_date;
+              const dateStr = d ? (d.includes('T') ? d.slice(0, 10) : d.slice(0, 10)) : '';
+              this.operationForm.patchValue({
+                doctor_id: this.firstOperation.doctor_id ?? 0,
+                operation_type: this.firstOperation.operation_type ?? '',
+                operation_date: dateStr,
+                operation_notes: this.firstOperation.notes ?? '',
+              });
+            }
+          } else {
+            this.firstOperation = null;
+            this.operationForm.reset({ doctor_id: 0, operation_type: '', operation_date: '', operation_notes: '' });
           }
           this.selectedDoctorId = (p as unknown as { assigned_doctor_id?: number | null }).assigned_doctor_id ?? null;
         },
         error: () => (this.error = 'Patient non trouvé'),
       });
 
-      // admin: charger liste médecins pour l’assignation
-      if (this.auth.isAdmin()) {
+      // admin/réception: charger liste médecins (assignation + opération)
+      if (this.auth.isAdmin() || this.auth.hasRole('Secretary')) {
         this.api.getDoctors().subscribe({
           next: (dr) => (this.doctors = dr.data ?? []),
           error: () => (this.doctors = []),
         });
       }
     } else {
+      this.usersLoaded = false;
       this.api.getUsersForAssignment().subscribe({
-        next: (r) => (this.users = r.data ?? []),
-        error: () => (this.users = []),
+        next: (r) => {
+          this.users = r.data ?? [];
+          this.usersLoaded = true;
+          // Secrétariat: on privilégie la création auto du compte mobile (API génère username/mdp si non saisis).
+          if (this.auth.hasRole('Secretary') && this.canCreateMobileAccount()) {
+            this.setCreationMode('new');
+          } else if (this.users.length === 0 && this.canCreateMobileAccount()) {
+            this.setCreationMode('new');
+          } else {
+            this.setCreationMode('existing');
+          }
+        },
+        error: () => {
+          this.users = [];
+          this.usersLoaded = true;
+          if (this.canCreateMobileAccount()) {
+            this.setCreationMode('new');
+          } else {
+            this.setCreationMode('existing');
+          }
+        },
       });
       this.auth.refreshUser().subscribe();
-      this.setCreationMode('existing');
     }
   }
 
@@ -150,10 +196,12 @@ export class PatientFormComponent implements OnInit {
       user_id: f.user_id,
       first_name: f.first_name || undefined,
       last_name: f.last_name || undefined,
-      age: f.age,
+      birth_date: f.birth_date || undefined,
+      admission_at: f.admission_at || undefined,
       gender: f.gender,
       phone: f.phone || undefined,
       address: f.address || undefined,
+      chamber_number: f.chamber_number?.trim() || undefined,
     };
   }
 
@@ -169,7 +217,7 @@ export class PatientFormComponent implements OnInit {
     if (this.isEdit && this.id) {
       this.api.updatePatient(this.id, body).subscribe({
         next: () => {
-          if (hasOperation && this.id) {
+          if (this.canScheduleOperationOnPatientForm() && hasOperation && this.id) {
             this.upsertOperation(this.id, op, seg);
           } else {
             this.router.navigate(['/', seg, 'patients', this.id]);
@@ -202,7 +250,7 @@ export class PatientFormComponent implements OnInit {
       this.api.createPatient(payload).subscribe({
         next: (r) => {
           const patientId = r.data.id;
-          if (hasOperation && patientId) {
+          if (this.canScheduleOperationOnPatientForm() && hasOperation && patientId) {
             this.upsertOperation(patientId, op, seg);
           } else {
             this.router.navigate(['/', seg, 'patients', patientId]);
@@ -221,12 +269,16 @@ export class PatientFormComponent implements OnInit {
     if (this.creationMode === 'new') {
       delete out['user_id'];
       const nu = this.newUserForm.getRawValue();
+      const username = nu.username?.trim();
+      const password = nu.password ?? '';
+      const passwordConfirmation = nu.password_confirmation ?? '';
+
       out['new_user'] = {
         name: nu.name.trim(),
-        username: nu.username.trim(),
         email: nu.email.trim(),
-        password: nu.password,
-        password_confirmation: nu.password_confirmation,
+        ...(username ? { username } : {}),
+        ...(password ? { password } : {}),
+        ...(passwordConfirmation ? { password_confirmation: passwordConfirmation } : {}),
       };
     }
     return out;
@@ -246,16 +298,25 @@ export class PatientFormComponent implements OnInit {
 
   private upsertOperation(
     patientId: number,
-    op: { operation_type: string; operation_date: string; operation_notes: string },
-    seg: 'admin' | 'doctor' | 'nurse' | 'lab' | 'accountant'
+    op: { doctor_id: number; operation_type: string; operation_date: string; operation_notes: string },
+    seg: 'admin' | 'doctor' | 'nurse' | 'secretary' | 'lab' | 'accountant'
   ): void {
+    const doctorId =
+      this.auth.isDoctor() ? (this.auth.user()?.id ?? 0) : Number(op.doctor_id ?? 0);
+    if (!doctorId || doctorId < 1) {
+      this.error = 'Veuillez sélectionner un médecin pour l’opération.';
+      this.loading = false;
+      return;
+    }
     const createPayload = {
       patient_id: patientId,
+      doctor_id: doctorId,
       operation_type: op.operation_type.trim(),
       operation_date: op.operation_date,
       notes: op.operation_notes || undefined,
     };
     const updatePayload = {
+      doctor_id: doctorId,
       operation_type: op.operation_type.trim(),
       operation_date: op.operation_date,
       notes: op.operation_notes || undefined,
@@ -282,6 +343,7 @@ export class PatientFormComponent implements OnInit {
 
 function patientFormPasswordRules(control: AbstractControl): ValidationErrors | null {
   const v = String(control.value ?? '');
+  if (!v) return null;
   if (v.length < 8) {
     return { passwordRules: true };
   }
@@ -294,7 +356,7 @@ function patientFormPasswordRules(control: AbstractControl): ValidationErrors | 
 const patientFormPasswordsMatch: ValidatorFn = (group: AbstractControl): ValidationErrors | null => {
   const p = group.get('password')?.value;
   const c = group.get('password_confirmation')?.value;
-  if (p !== c) {
+  if ((p || c) && p !== c) {
     return { passwordMismatch: true };
   }
   return null;

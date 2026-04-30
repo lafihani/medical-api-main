@@ -1,34 +1,57 @@
 <div class="container-fluid">
-  <h1 class="h4 mb-4 fw-bold">Alertes</h1>
+  <div class="page-head">
+    <div>
+      <h1 class="page-title">Alertes</h1>
+      <div class="page-subtitle">Événements à traiter (suivi patient)</div>
+    </div>
+  </div>
 
   @if (error) {
     <div class="alert alert-danger">{{ error }}</div>
   }
   @if (loading) {
-    <div class="text-center py-5">
-      <div class="spinner-border text-primary" role="status"></div>
-      <p class="mt-2 text-muted">Chargement...</p>
+    <div class="card card-modern">
+      <div class="card-body text-center py-5">
+        <div class="spinner-border text-primary" role="status"></div>
+        <p class="mt-2 text-muted mb-0">Chargement…</p>
+      </div>
     </div>
   } @else if (alerts.length === 0) {
-    <div class="card border-0 shadow-sm">
-      <div class="card-body text-center py-5 text-muted">Aucune alerte.</div>
+    <div class="card card-modern">
+      <div class="card-body empty-state">
+        <div class="empty-icon"><i class="bi bi-bell"></i></div>
+        <div class="empty-title">Aucune alerte</div>
+        <div class="empty-text">Tout est calme.</div>
+      </div>
     </div>
   } @else {
     <div class="row g-3">
       @for (a of alerts; track a.id) {
         <div class="col-12 col-md-6 col-lg-4">
-          <div class="card border-0 shadow-sm h-100" [class.border-start]="a.status !== 'acknowledged'" [class.border-4]="a.status !== 'acknowledged'" [class.border-warning]="a.status !== 'acknowledged'">
+          <div
+            class="card card-modern h-100"
+            [class.border-start]="a.status !== 'acknowledged'"
+            [class.border-4]="a.status !== 'acknowledged'"
+            [class.border-warning]="a.status !== 'acknowledged'"
+          >
             <div class="card-body">
-              <p class="card-text mb-2">{{ a.message }}</p>
-              <p class="small text-muted mb-2">
+              <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                <div class="fw-bold">{{ a.message }}</div>
+                <span class="pill" [class.pill--new]="a.status !== 'acknowledged'" [class.pill--muted]="a.status === 'acknowledged'">
+                  {{ a.status === 'acknowledged' ? 'Traité' : 'À traiter' }}
+                </span>
+              </div>
+
+              <p class="small text-muted mb-2 fw-semibold">
                 Patient:
                 <a [routerLink]="['/', portal.seg(), 'patients', a.patient_id]" class="text-primary">{{
                   a.patient?.user?.name ?? '#' + a.patient_id
                 }}</a>
-                · Statut: <span class="badge" [class.bg-success]="a.status === 'acknowledged'" [class.bg-warning]="a.status !== 'acknowledged'">{{ a.status }}</span>
               </p>
               @if (a.status !== 'acknowledged') {
-                <button type="button" class="btn btn-sm btn-outline-primary" (click)="acknowledge(a.id)">Marquer comme lu</button>
+                <button type="button" class="btn btn-sm btn-outline-primary" (click)="acknowledge(a.id)">
+                  <i class="bi bi-check2 me-2"></i>Marquer comme lu
+                </button>
               }
             </div>
           </div>

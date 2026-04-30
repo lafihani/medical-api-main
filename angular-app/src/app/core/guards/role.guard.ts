@@ -18,6 +18,7 @@ export function roleGuard(roles: string[]): CanActivateFn {
     if (r === 'Admin') router.navigate(['/admin/dashboard']);
     else if (r === 'Doctor') router.navigate(['/doctor/dashboard']);
     else if (r === 'Nurse') router.navigate(['/nurse/dashboard']);
+    else if (r === 'Secretary') router.navigate(['/secretary/dashboard']);
     else if (r === 'Laboratory') router.navigate(['/lab/dashboard']);
     else if (r === 'Accountant') router.navigate(['/accountant/dashboard']);
     else if (r === 'Patient') router.navigate(['/patient-use-mobile']);

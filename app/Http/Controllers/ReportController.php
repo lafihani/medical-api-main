@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Report;
 use App\Models\Patient;
+use App\Services\BillingItemService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Validator;
@@ -90,6 +91,17 @@ class ReportController extends Controller
             'report_type' => $request->report_type,
             'content' => $content,
         ]);
+
+        // Facturation automatique : acte médecin (rapport / visite).
+        app(BillingItemService::class)->createAutoPriced(
+            (int) $patient->id,
+            'visit',
+            'Visite médecin • Rapport: ' . (string) $request->report_type,
+            (int) $user->id,
+            $report->created_at ? \Carbon\Carbon::parse($report->created_at) : now(),
+            Report::class,
+            (int) $report->id
+        );
 
         return response()->json([
             'success' => true,

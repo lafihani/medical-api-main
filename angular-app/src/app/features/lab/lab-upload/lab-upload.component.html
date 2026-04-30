@@ -1,7 +1,13 @@
 <div class="lab-upload-page container-fluid" style="max-width: 640px">
-  <a [routerLink]="['/', portal.seg(), 'dashboard']" class="btn btn-outline-secondary btn-sm mb-3">← Tableau de bord</a>
-  <h1 class="h4 fw-bold mb-3">Envoyer une analyse (PDF)</h1>
-  <p class="text-muted small">Le document sera disponible dans l’application mobile du patient (onglet Analyses).</p>
+  <div class="page-head">
+    <div>
+      <h1 class="page-title">Envoyer une analyse (PDF)</h1>
+      <div class="page-subtitle">Le document sera disponible dans l’application mobile du patient (onglet Analyses).</div>
+    </div>
+    <div class="page-actions">
+      <a [routerLink]="['/', portal.seg(), 'dashboard']" class="btn btn-sm btn-outline-secondary">← Tableau de bord</a>
+    </div>
+  </div>
 
   @if (error) {
     <div class="alert alert-danger">{{ error }}</div>
@@ -10,7 +16,7 @@
   @if (loadingList) {
     <div class="spinner-border spinner-border-sm"></div>
   } @else {
-    <div class="card border-0 shadow-sm lab-upload-card">
+    <div class="card card-modern lab-upload-card">
       <div class="card-body p-4">
         <div class="mb-3">
           <label class="form-label fw-semibold">Patient</label>

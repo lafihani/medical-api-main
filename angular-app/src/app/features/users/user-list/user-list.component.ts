@@ -30,6 +30,8 @@ export class UserListComponent {
   roles = [
     { value: 'Admin', label: 'Administrateur' },
     { value: 'Doctor', label: 'Médecin' },
+    { value: 'Nurse', label: 'Infirmier(ère)' },
+    { value: 'Secretary', label: 'Réception' },
     { value: 'Patient', label: 'Patient' },
     { value: 'Laboratory', label: 'Laboratoire' },
     { value: 'Accountant', label: 'Comptable' },
@@ -41,6 +43,10 @@ export class UserListComponent {
   generatedPassword: string | null = null;
 
   submit(): void {
+    if (!this.auth.isAdmin()) {
+      this.error = 'Accès refusé. Seul l’administrateur peut créer des comptes.';
+      return;
+    }
     if (this.form.invalid || this.loading) return;
     this.message = '';
     this.error = '';

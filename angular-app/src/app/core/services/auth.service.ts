@@ -17,7 +17,7 @@ export interface RegisterRequest {
   email: string;
   password: string;
   password_confirmation: string;
-  role: 'Admin' | 'Doctor' | 'Patient' | 'Laboratory' | 'Accountant';
+  role: 'Admin' | 'Doctor' | 'Nurse' | 'Secretary' | 'Patient' | 'Laboratory' | 'Accountant';
 }
 
 export interface AuthResponse {
@@ -61,9 +61,11 @@ export class AuthService {
     const r = role.trim().toLowerCase();
     if (r === 'admin') return 'Admin';
     if (r === 'doctor') return 'Doctor';
+    if (r === 'secretary') return 'Secretary';
     if (r === 'patient') return 'Patient';
     if (r === 'laboratory' || r === 'lab') return 'Laboratory';
     if (r === 'accountant') return 'Accountant';
+    if (r === 'nurse') return 'Nurse';
     return null;
   }
 
@@ -178,6 +180,10 @@ export class AuthService {
     return this.hasRole('Doctor');
   }
 
+  isNurse(): boolean {
+    return this.hasRole('Nurse');
+  }
+
   isPatient(): boolean {
     return this.hasRole('Patient');
   }
@@ -188,5 +194,26 @@ export class AuthService {
 
   isAccountant(): boolean {
     return this.hasRole('Accountant');
+  }
+
+  roleLabel(role: User['role'] | null | undefined): string {
+    switch (role) {
+      case 'Admin':
+        return 'Administrateur';
+      case 'Doctor':
+        return 'Médecin';
+      case 'Nurse':
+        return 'Infirmier';
+      case 'Secretary':
+        return 'Réception';
+      case 'Patient':
+        return 'Patient';
+      case 'Laboratory':
+        return 'Laboratoire';
+      case 'Accountant':
+        return 'Comptable';
+      default:
+        return role ? String(role) : '';
+    }
   }
 }

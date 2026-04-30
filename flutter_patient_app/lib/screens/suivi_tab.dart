@@ -7,7 +7,6 @@ import '../theme/app_theme.dart';
 import '../utils/clinova_formatters.dart';
 import '../utils/error_message.dart';
 import '../widgets/clinova_ui.dart';
-import '../widgets/error_state_card.dart';
 
 class SuiviTab extends StatefulWidget {
   final int patientId;
@@ -108,17 +107,17 @@ class _SuiviTabState extends State<SuiviTab> {
       onRefresh: _load,
       child: SingleChildScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(16, 20, 16, 32),
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            ClinovaSectionHeader(
+            ClinovaPageHeader(
               title: l.postOpFollowUp,
               subtitle: l.followUpSubtitle,
               icon: Icons.monitor_heart_rounded,
             ),
-            const SizedBox(height: 18),
-            ClinovaSurfaceCard(
+            const SizedBox(height: 16),
+            ClinovaModernCard(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -171,7 +170,7 @@ class _SuiviTabState extends State<SuiviTab> {
                 style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700, color: AppTheme.primary),
               ),
               const SizedBox(height: 10),
-              ClinovaSurfaceCard(
+              ClinovaModernCard(
                 child: Text(
                   _patient!.doctorObservations?.trim().isNotEmpty == true ? _patient!.doctorObservations! : l.followUpDoctorObsEmpty,
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(height: 1.45),
@@ -187,23 +186,23 @@ class _SuiviTabState extends State<SuiviTab> {
                 child: Center(child: CircularProgressIndicator()),
               )
             else if (_error != null)
-              ErrorStateCard(
-                message: _error!,
-                hint: l.errorRetryHint,
-                retryLabel: l.actionRetry,
-                onRetry: _load,
+              ClinovaModernCard(
+                child: Column(
+                  children: [
+                    Text(_error!, textAlign: TextAlign.center, style: TextStyle(color: Colors.red.shade800, fontWeight: FontWeight.w700)),
+                    const SizedBox(height: 12),
+                    Text(l.errorRetryHint, textAlign: TextAlign.center, style: TextStyle(color: AppTheme.textMuted, fontWeight: FontWeight.w600)),
+                    const SizedBox(height: 16),
+                    FilledButton(onPressed: _load, child: Text(l.actionRetry)),
+                  ],
+                ),
               )
             else if (_indicators.isEmpty)
-              ClinovaSurfaceCard(
-                child: Center(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    child: Text(
-                      l.followUpNoData,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(color: AppTheme.textMuted, height: 1.4),
-                    ),
-                  ),
+              ClinovaModernCard(
+                child: ClinovaEmptyState(
+                  title: 'Aucune donnée',
+                  text: l.followUpNoData,
+                  icon: Icons.monitor_heart_outlined,
                 ),
               )
             else
@@ -220,7 +219,7 @@ class _SuiviTabState extends State<SuiviTab> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        ClinovaSurfaceCard(
+        ClinovaModernCard(
           child: Column(
             children: [
               Row(
@@ -249,7 +248,7 @@ class _SuiviTabState extends State<SuiviTab> {
         ..._indicators.take(5).map(
               (h) => Padding(
                 padding: const EdgeInsets.only(bottom: 10),
-                child: ClinovaSurfaceCard(
+                child: ClinovaModernCard(
                   padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
                   child: ListTile(
                     leading: Icon(Icons.history_rounded, color: AppTheme.primary.withValues(alpha: 0.9)),

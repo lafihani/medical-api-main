@@ -1,13 +1,24 @@
 <div class="public-wrap py-5 px-3">
   @if (loading) {
-    <div class="text-center text-muted">Chargement du dossier…</div>
+    <div class="max-w mx-auto">
+      <div class="card card-modern">
+        <div class="card-body text-center py-5">
+          <div class="spinner-border text-primary" role="status"></div>
+          <div class="text-muted mt-2 fw-semibold">Chargement du dossier…</div>
+        </div>
+      </div>
+    </div>
   } @else if (error) {
     <div class="alert alert-warning max-w mx-auto">{{ error }}</div>
   } @else if (dossier) {
-    <div class="max-w mx-auto public-card card border-0 shadow-sm">
+    <div class="max-w mx-auto public-card card card-modern">
       <div class="card-body p-4">
-        <h1 class="h5 fw-bold mb-3">Synthèse dossier patient</h1>
-        <p class="small text-muted mb-4">Accès via code QR — informations résumées.</p>
+        <div class="page-head">
+          <div>
+            <h1 class="page-title">Synthèse dossier patient</h1>
+            <div class="page-subtitle">Accès via code QR — informations résumées.</div>
+          </div>
+        </div>
 
         <section class="mb-3">
           <h2 class="h6 fw-semibold">Identité & suivi</h2>

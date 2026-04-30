@@ -42,25 +42,31 @@ class LabAppointmentController extends Controller
     public function store(Request $request)
     {
         $user = Auth::user();
-        if (! $user->isPatient()) {
+        if (! $user->isPatient() && ! $user->isAdmin() && ! $user->isSecretary()) {
             return response()->json(['success' => false, 'message' => 'Unauthorized'], 403);
         }
 
-        $patient = Patient::where('user_id', $user->id)->first();
-        if (! $patient) {
-            return response()->json(['success' => false, 'message' => 'Patient not found'], 404);
+        $patient = null;
+        if ($user->isPatient()) {
+            $patient = Patient::where('user_id', $user->id)->first();
+            if (! $patient) {
+                return response()->json(['success' => false, 'message' => 'Patient not found'], 404);
+            }
         }
 
         $validator = Validator::make($request->all(), [
             'scheduled_at' => 'required|date',
+            'patient_id' => ($user->isPatient() ? 'nullable' : 'required') . '|exists:patients,id',
             'patient_note' => 'nullable|string|max:2000',
         ]);
         if ($validator->fails()) {
             return response()->json(['success' => false, 'message' => 'Validation error', 'errors' => $validator->errors()], 422);
         }
 
+        $patientId = $user->isPatient() ? $patient->id : (int) $request->patient_id;
+
         $appointment = LabAppointment::create([
-            'patient_id' => $patient->id,
+            'patient_id' => $patientId,
             'scheduled_at' => $request->scheduled_at,
             'status' => 'pending',
             'patient_note' => $request->patient_note,
@@ -78,7 +84,7 @@ class LabAppointmentController extends Controller
     public function update(Request $request, string $id)
     {
         $user = Auth::user();
-        if (! $user->isLaboratory() && ! $user->isAdmin()) {
+        if (! $user->isLaboratory() && ! $user->isAdmin() && ! $user->isSecretary()) {
             return response()->json(['success' => false, 'message' => 'Unauthorized'], 403);
         }
 
@@ -134,7 +140,7 @@ class LabAppointmentController extends Controller
             if ($appointment->status !== 'pending') {
                 return response()->json(['success' => false, 'message' => 'Annulation impossible'], 422);
             }
-        } elseif ($user->isAdmin() || $user->isLaboratory()) {
+        } elseif ($user->isAdmin() || $user->isLaboratory() || $user->isSecretary()) {
             // ok
         } else {
             return response()->json(['success' => false, 'message' => 'Unauthorized'], 403);

@@ -4,9 +4,11 @@ namespace App\Http\Controllers;
 
 use App\Models\Operation;
 use App\Models\Patient;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
 
 class OperationController extends Controller
 {
@@ -50,19 +52,27 @@ class OperationController extends Controller
     {
         $user = Auth::user();
 
-        if (!$user->isDoctor() && !$user->isAdmin()) {
+        if (!$user->isDoctor() && !$user->isAdmin() && ! $user->isSecretary()) {
             return response()->json([
                 'success' => false,
                 'message' => 'Unauthorized'
             ], 403);
         }
 
-        $validator = Validator::make($request->all(), [
+        $rules = [
             'patient_id' => 'required|exists:patients,id',
+            // Réception/admin : doit choisir un médecin. Médecin : implicite (doctor_id = user).
+            'doctor_id' => [
+                Rule::requiredIf(fn () => ! $user->isDoctor()),
+                'integer',
+                Rule::exists('users', 'id')->where(fn ($q) => $q->where('role', 'Doctor')),
+            ],
             'operation_type' => 'required|string|max:255',
             'operation_date' => 'required|date',
             'notes' => 'nullable|string',
-        ]);
+        ];
+
+        $validator = Validator::make($request->all(), $rules);
 
         if ($validator->fails()) {
             return response()->json([
@@ -85,9 +95,11 @@ class OperationController extends Controller
             // In a real system, you might have doctor-patient assignments
         }
 
+        $doctorId = $user->isDoctor() ? (int) $user->id : (int) $request->doctor_id;
+
         $operation = Operation::create([
             'patient_id' => $request->patient_id,
-            'doctor_id' => $user->id,
+            'doctor_id' => $doctorId,
             'operation_type' => $request->operation_type,
             'operation_date' => $request->operation_date,
             'notes' => $request->notes,
@@ -147,8 +159,8 @@ class OperationController extends Controller
             ], 404);
         }
 
-        // Check permissions
-        if (!$user->isAdmin() && $operation->doctor_id !== $user->id) {
+        // Check permissions (admin / réception / médecin qui a l'opération)
+        if (!$user->isAdmin() && ! $user->isSecretary() && $operation->doctor_id !== $user->id) {
             return response()->json([
                 'success' => false,
                 'message' => 'Unauthorized'
@@ -159,6 +171,12 @@ class OperationController extends Controller
             'operation_type' => 'sometimes|string|max:255',
             'operation_date' => 'sometimes|date',
             'notes' => 'nullable|string',
+            // Admin / réception : peut corriger le médecin associé si besoin.
+            'doctor_id' => [
+                'sometimes',
+                'integer',
+                Rule::exists('users', 'id')->where(fn ($q) => $q->where('role', 'Doctor')),
+            ],
         ]);
 
         if ($validator->fails()) {
@@ -169,7 +187,7 @@ class OperationController extends Controller
             ], 422);
         }
 
-        $operation->update($request->only(['operation_type', 'operation_date', 'notes']));
+        $operation->update($request->only(['operation_type', 'operation_date', 'notes', 'doctor_id']));
 
         return response()->json([
             'success' => true,

@@ -6,7 +6,6 @@ import '../theme/app_theme.dart';
 import '../utils/clinova_formatters.dart';
 import '../utils/error_message.dart';
 import '../widgets/clinova_ui.dart';
-import '../widgets/error_state_card.dart';
 
 /// Informations administratives et médicales du patient (hors facturation détaillée).
 class PatientDossierTab extends StatefulWidget {
@@ -70,40 +69,40 @@ class _PatientDossierTabState extends State<PatientDossierTab> {
     return RefreshIndicator(
       color: AppTheme.primary,
       onRefresh: _load,
-      child: SingleChildScrollView(
+      child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(16, 20, 16, 32),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            ClinovaSectionHeader(
-              title: l.dossierTitle,
-              subtitle: l.dossierSubtitle,
-              icon: Icons.badge_outlined,
-            ),
-            const SizedBox(height: 16),
-            if (_loading)
-              const SizedBox(
-                height: 200,
-                child: Center(child: CircularProgressIndicator()),
-              )
-            else if (_error != null)
-              ErrorStateCard(
-                message: _error!,
-                hint: l.errorRetryHint,
-                retryLabel: l.actionRetry,
-                onRetry: _load,
-              )
-            else if (_patient != null) ..._buildSections(context, l, _patient!),
-          ],
-        ),
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+        children: [
+          ClinovaPageHeader(
+            title: l.dossierTitle,
+            subtitle: l.dossierSubtitle,
+            icon: Icons.folder_open_rounded,
+          ),
+          const SizedBox(height: 16),
+          if (_loading)
+            const Center(child: Padding(padding: EdgeInsets.all(24), child: CircularProgressIndicator()))
+          else if (_error != null)
+            ClinovaModernCard(
+              child: Column(
+                children: [
+                  Text(_error!, textAlign: TextAlign.center, style: TextStyle(color: Colors.red.shade800, fontWeight: FontWeight.w700)),
+                  const SizedBox(height: 12),
+                  Text(l.errorRetryHint, textAlign: TextAlign.center, style: TextStyle(color: AppTheme.textMuted, fontWeight: FontWeight.w600)),
+                  const SizedBox(height: 16),
+                  FilledButton(onPressed: _load, child: Text(l.actionRetry)),
+                ],
+              ),
+            )
+          else if (_patient != null)
+            ..._buildSections(context, l, _patient!),
+        ],
       ),
     );
   }
 
   List<Widget> _buildSections(BuildContext context, AppLocalizations l, PatientModel p) {
     return [
-      ClinovaSurfaceCard(
+      ClinovaModernCard(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -121,7 +120,7 @@ class _PatientDossierTabState extends State<PatientDossierTab> {
       ),
       const SizedBox(height: 12),
       if (p.admissionAt != null || p.dischargeAt != null) ...[
-        ClinovaSurfaceCard(
+        ClinovaModernCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -138,7 +137,7 @@ class _PatientDossierTabState extends State<PatientDossierTab> {
         const SizedBox(height: 12),
       ],
       if (p.assignedDoctorName != null && p.assignedDoctorName!.isNotEmpty) ...[
-        ClinovaSurfaceCard(
+        ClinovaModernCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -156,7 +155,7 @@ class _PatientDossierTabState extends State<PatientDossierTab> {
         ),
         const SizedBox(height: 12),
       ],
-      ClinovaSurfaceCard(
+      ClinovaModernCard(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

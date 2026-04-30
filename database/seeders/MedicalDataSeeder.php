@@ -10,24 +10,28 @@ use App\Models\HealthIndicator;
 use App\Models\Alert;
 use App\Models\Message;
 use App\Models\Report;
+use App\Enums\AlertStatus;
 use Carbon\Carbon;
 
 class MedicalDataSeeder extends Seeder
 {
     public function run(): void
     {
+        // Mot de passe de démo (aligné avec ClinovaDefaultUsersSeeder)
+        $pwd = env('CLINOVA_DEFAULT_PASSWORD', 'Clinova@123456');
+
         // Mot de passe en clair : le cast 'hashed' du modèle User le hash automatiquement
         $admin = User::updateOrCreate(['username' => 'admin'], [
             'name' => 'System Admin',
             'email' => 'admin@medical.local',
-            'password' => 'password123',
+            'password' => $pwd,
             'role' => 'Admin',
         ]);
 
         $doctor = User::updateOrCreate(['username' => 'doctor'], [
             'name' => 'Dr. Dupont',
             'email' => 'dupont@medical.local',
-            'password' => 'password123',
+            'password' => $pwd,
             'role' => 'Doctor',
         ]);
 
@@ -35,7 +39,7 @@ class MedicalDataSeeder extends Seeder
         User::updateOrCreate(['username' => 'laboratoire'], [
             'name' => 'Laboratoire Central',
             'email' => 'labo@medical.local',
-            'password' => 'password123',
+            'password' => $pwd,
             'role' => 'Laboratory',
         ]);
 
@@ -43,21 +47,21 @@ class MedicalDataSeeder extends Seeder
         User::updateOrCreate(['email' => 'labo44@gmail.com'], [
             'name' => 'Laboratoire',
             'username' => 'labo44',
-            'password' => 'password123',
+            'password' => $pwd,
             'role' => 'Laboratory',
         ]);
 
         $patientUser1 = User::updateOrCreate(['username' => 'johndoe'], [
             'name' => 'Jean Martin',
             'email' => 'jean.martin@email.com',
-            'password' => 'password123',
+            'password' => $pwd,
             'role' => 'Patient',
         ]);
 
         $patientUser2 = User::updateOrCreate(['username' => 'janesmith'], [
             'name' => 'Marie Bernard',
             'email' => 'marie.bernard@email.com',
-            'password' => 'password123',
+            'password' => $pwd,
             'role' => 'Patient',
         ]);
 
@@ -78,13 +82,13 @@ class MedicalDataSeeder extends Seeder
         User::updateOrCreate(['username' => 'paulnouveau'], [
             'name' => 'Paul Nouveau',
             'email' => 'paul.nouveau@example.com',
-            'password' => 'password123',
+            'password' => $pwd,
             'role' => 'Patient',
         ]);
         User::updateOrCreate(['username' => 'sophieattente'], [
             'name' => 'Sophie En attente',
             'email' => 'sophie.attente@example.com',
-            'password' => 'password123',
+            'password' => $pwd,
             'role' => 'Patient',
         ]);
 
@@ -133,7 +137,7 @@ class MedicalDataSeeder extends Seeder
             [
                 'indicator_type' => 'temperature',
                 'value' => '39.2',
-                'status' => 'new',
+                'status' => AlertStatus::Sent,
                 'created_at' => Carbon::now()->subHours(2),
             ]
         );
@@ -143,7 +147,7 @@ class MedicalDataSeeder extends Seeder
             [
                 'indicator_type' => 'temperature',
                 'value' => '38.2',
-                'status' => 'new',
+                'status' => AlertStatus::Sent,
                 'created_at' => Carbon::now()->subHours(1),
             ]
         );

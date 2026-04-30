@@ -1,13 +1,15 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, OnDestroy, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { TranslateModule } from '@ngx-translate/core';
-import { ApiService } from '../../core/services/api.service';
+import { ApiService, DashboardRecentPayment } from '../../core/services/api.service';
 import { AuthService } from '../../core/services/auth.service';
 import { AppTranslateService } from '../../core/services/translate.service';
 import { PortalService } from '../../core/services/portal.service';
-import { Operation } from '../../core/models/patient.model';
+import { Operation, Patient } from '../../core/models/patient.model';
+import { NotificationItem } from '../../core/models/notification.model';
 import { PatientQrWidgetComponent } from '../patients/patient-qr-widget/patient-qr-widget.component';
+import { NotificationRealtimeService } from '../../core/services/notification-realtime.service';
 
 @Component({
   selector: 'app-dashboard',
@@ -16,11 +18,12 @@ import { PatientQrWidgetComponent } from '../patients/patient-qr-widget/patient-
   templateUrl: './dashboard.component.html',
   styleUrl: './dashboard.component.scss',
 })
-export class DashboardComponent implements OnInit {
+export class DashboardComponent implements OnInit, OnDestroy {
   private api = inject(ApiService);
   auth = inject(AuthService);
   translate = inject(AppTranslateService);
   portal = inject(PortalService);
+  private realtime = inject(NotificationRealtimeService);
 
   availability: 'available' | 'busy' | 'offline' | 'on_call' = 'available';
   availabilityLoading = false;
@@ -30,18 +33,130 @@ export class DashboardComponent implements OnInit {
     doctors: 0,
     appointments: 0,
     alerts: 0,
+    secretaries: 0,
+    paymentsToday: 0,
+    paymentsMonth: 0,
   };
+  recentPayments: DashboardRecentPayment[] = [];
   chartLabels: string[] = [];
   chartValues: number[] = [];
   recentAppointments: Operation[] = [];
   loading = true;
   chartLoading = true;
 
+  /** Médecin : notifications non lues (rafraîchissement pour voir les messages admin). */
+  doctorInbox: NotificationItem[] = [];
+  private doctorPollId: ReturnType<typeof setInterval> | null = null;
+
+  /** Infirmier : notifications admin (orientation patient), rafraîchissement périodique. */
+  nurseInbox: NotificationItem[] = [];
+  private nursePollId: ReturnType<typeof setInterval> | null = null;
+
+  /** Infirmier : aperçu des patients avec chambre (pas d’API stats). */
+  nursePatientPreview: Patient[] = [];
+
+  private static readonly ADMIN_ORIENT_TYPES = new Set(['admin.patient_orient_staff', 'admin.patient_situation_update']);
+
   ngOnInit(): void {
+    if (this.auth.isNurse()) {
+      this.loading = false;
+      this.chartLoading = false;
+      this.recentAppointments = [];
+      this.loadNursePatientPreview();
+      this.loadNurseInbox();
+      // Temps réel: mise à jour inbox (fallback polling conservé)
+      this.realtime.start();
+      this.realtime.notifications$.subscribe((n) => {
+        if (this.isAdminOrientNotification(n) || !n.read_at) {
+          this.nurseInbox = [n, ...this.nurseInbox.filter((x) => x.id !== n.id)].slice(0, 12);
+        }
+      });
+      this.nursePollId = setInterval(() => {
+        this.loadNurseInbox();
+        this.loadNursePatientPreview();
+      }, 10000);
+      return;
+    }
+
+    // Dashboards "stats" seulement pour Admin & Médecin (API /dashboard/* est protégé).
+    if (!this.auth.isAdmin() && !this.auth.isDoctor()) {
+      this.loading = false;
+      this.chartLoading = false;
+      this.recentAppointments = [];
+      return;
+    }
     this.loadStats();
     this.loadChart();
     this.loadRecentAppointments();
     this.loadAvailability();
+    if (this.auth.isDoctor()) {
+      this.loadDoctorInbox();
+      this.realtime.start();
+      this.realtime.notifications$.subscribe((n) => {
+        if (this.isAdminOrientNotification(n) || !n.read_at) {
+          this.doctorInbox = [n, ...this.doctorInbox.filter((x) => x.id !== n.id)].slice(0, 12);
+        }
+      });
+      this.doctorPollId = setInterval(() => this.loadDoctorInbox(), 10000);
+    }
+  }
+
+  ngOnDestroy(): void {
+    if (this.doctorPollId != null) {
+      clearInterval(this.doctorPollId);
+      this.doctorPollId = null;
+    }
+    if (this.nursePollId != null) {
+      clearInterval(this.nursePollId);
+      this.nursePollId = null;
+    }
+  }
+
+  isAdminOrientNotification(n: NotificationItem): boolean {
+    return DashboardComponent.ADMIN_ORIENT_TYPES.has(n.type);
+  }
+
+  loadNursePatientPreview(): void {
+    this.api.getPatients().subscribe({
+      next: (r) => {
+        const list = r.data ?? [];
+        this.nursePatientPreview = list.slice(0, 24);
+      },
+      error: () => (this.nursePatientPreview = []),
+    });
+  }
+
+  nursePatientName(p: Patient): string {
+    const fn = p.first_name;
+    const ln = p.last_name;
+    if (fn || ln) return [fn, ln].filter(Boolean).join(' ');
+    return p.user?.name ?? `#${p.id}`;
+  }
+
+  loadDoctorInbox(): void {
+    this.api.getNotifications({ unread: true, limit: 20 }).subscribe({
+      next: (r) => {
+        if (r.success && r.data) {
+          const adminPatient = r.data.filter((n) => this.isAdminOrientNotification(n));
+          const rest = r.data.filter((n) => !this.isAdminOrientNotification(n));
+          this.doctorInbox = [...adminPatient, ...rest].slice(0, 12);
+        }
+      },
+      error: () => {},
+    });
+  }
+
+  loadNurseInbox(): void {
+    this.api.getNotifications({ unread: true, limit: 20 }).subscribe({
+      next: (r) => {
+        if (r.success && r.data) {
+          const adminPatient = r.data.filter((n) => this.isAdminOrientNotification(n));
+          const rest = r.data.filter((n) => !this.isAdminOrientNotification(n));
+          this.nurseInbox = [...adminPatient, ...rest].slice(0, 12);
+        }
+      },
+      error: () => {},
+    });
   }
 
   loadAvailability(): void {
@@ -74,7 +189,16 @@ export class DashboardComponent implements OnInit {
     this.api.getDashboardStats().subscribe({
       next: (r) => {
         if (r.success && r.data) {
-          this.stats = { ...r.data };
+          this.stats = {
+            patients: r.data.patients ?? 0,
+            doctors: r.data.doctors ?? 0,
+            appointments: r.data.appointments ?? 0,
+            alerts: r.data.alerts ?? 0,
+            secretaries: (r.data as any).secretaries ?? 0,
+            paymentsToday: r.data.payments_today ?? 0,
+            paymentsMonth: r.data.payments_month ?? 0,
+          };
+          this.recentPayments = r.data.recent_payments ?? [];
         }
         this.loading = false;
       },
@@ -118,6 +242,11 @@ export class DashboardComponent implements OnInit {
     });
   }
 
+  chamberLabel(p: Patient | undefined | null): string {
+    const c = p?.chamber_number?.trim();
+    return c ? c : '—';
+  }
+
   patientName(op: Operation): string {
     const p = op.patient;
     const prefix = this.translate.instant('COMMON.PATIENT_PREFIX');
@@ -132,5 +261,14 @@ export class DashboardComponent implements OnInit {
     const d = op.doctor;
     const prefix = this.translate.instant('COMMON.DOCTOR_PREFIX');
     return (d as unknown as { name?: string })?.name ?? `${prefix}${op.doctor_id}`;
+  }
+
+  formatMoney(n: number | string | undefined): string {
+    const v = typeof n === 'string' ? parseFloat(n) : Number(n ?? 0);
+    return new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(v);
+  }
+
+  paymentPatientName(p: DashboardRecentPayment): string {
+    return p.patient?.user?.name ?? (p.patient_id != null ? `#${p.patient_id}` : '—');
   }
 }

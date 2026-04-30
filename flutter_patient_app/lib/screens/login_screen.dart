@@ -5,6 +5,8 @@ import '../services/locale_service.dart';
 import '../theme/app_theme.dart';
 import 'patients_list_screen.dart';
 import 'patient_home_screen.dart';
+import 'doctor_home_screen.dart';
+import 'nurse_home_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -51,9 +53,19 @@ class _LoginScreenState extends State<LoginScreen> {
         final locale = user?['locale'] as String?;
         await LocaleService.applyLocaleFromUser(locale);
         if (!mounted) return;
-        Navigator.of(context).pushReplacement(
-          MaterialPageRoute(builder: (_) => const PatientsListScreen()),
-        );
+        if (role == 'Doctor') {
+          Navigator.of(context).pushReplacement(
+            MaterialPageRoute(builder: (_) => const DoctorHomeScreen()),
+          );
+        } else if (role == 'Nurse') {
+          Navigator.of(context).pushReplacement(
+            MaterialPageRoute(builder: (_) => const NurseHomeScreen()),
+          );
+        } else {
+          Navigator.of(context).pushReplacement(
+            MaterialPageRoute(builder: (_) => const PatientsListScreen()),
+          );
+        }
       }
     } on ApiException catch (e) {
       if (!mounted) return;

@@ -6,7 +6,6 @@ import '../theme/app_theme.dart';
 import '../utils/clinova_formatters.dart';
 import '../utils/error_message.dart';
 import '../widgets/clinova_ui.dart';
-import '../widgets/error_state_card.dart';
 
 /// Rendez-vous et interventions (opérations) liés au patient.
 class AppointmentsTab extends StatefulWidget {
@@ -60,80 +59,79 @@ class _AppointmentsTabState extends State<AppointmentsTab> {
     return RefreshIndicator(
       color: AppTheme.primary,
       onRefresh: _load,
-      child: SingleChildScrollView(
+      child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(16, 20, 16, 32),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            ClinovaSectionHeader(
-              title: l.appointmentsTitle,
-              subtitle: l.appointmentsSubtitle,
-              icon: Icons.event_available_rounded,
-            ),
-            const SizedBox(height: 16),
-            if (_loading)
-              const SizedBox(
-                height: 200,
-                child: Center(child: CircularProgressIndicator()),
-              )
-            else if (_error != null)
-              ErrorStateCard(
-                message: _error!,
-                hint: l.errorRetryHint,
-                retryLabel: l.actionRetry,
-                onRetry: _load,
-              )
-            else if (_ops.isEmpty)
-              ClinovaSurfaceCard(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 24),
-                  child: Center(
-                    child: Text(
-                      l.noAppointments,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(color: AppTheme.textMuted, height: 1.4),
-                    ),
-                  ),
-                ),
-              )
-            else
-              ..._ops.map(
-                (o) => Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
-                  child: ClinovaSurfaceCard(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          o.operationType,
-                          style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16, height: 1.25),
-                        ),
-                        if (o.operationDate != null) ...[
-                          const SizedBox(height: 8),
-                          Text(
-                            ClinovaFormatters.formatIsoDateTime(context, o.operationDate),
-                            style: TextStyle(color: AppTheme.textMuted, fontSize: 13),
-                          ),
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+        children: [
+          ClinovaPageHeader(
+            title: l.appointmentsTitle,
+            subtitle: l.appointmentsSubtitle,
+            icon: Icons.event_available_rounded,
+          ),
+          const SizedBox(height: 16),
+          if (_loading)
+            const Center(child: Padding(padding: EdgeInsets.all(24), child: CircularProgressIndicator()))
+          else if (_error != null)
+            ClinovaModernCard(
+              child: Column(
+                children: [
+                  Text(_error!, textAlign: TextAlign.center, style: TextStyle(color: Colors.red.shade800, fontWeight: FontWeight.w700)),
+                  const SizedBox(height: 12),
+                  Text(l.errorRetryHint, textAlign: TextAlign.center, style: TextStyle(color: AppTheme.textMuted, fontWeight: FontWeight.w600)),
+                  const SizedBox(height: 16),
+                  FilledButton(onPressed: _load, child: Text(l.actionRetry)),
+                ],
+              ),
+            )
+          else if (_ops.isEmpty)
+            ClinovaModernCard(
+              child: ClinovaEmptyState(
+                title: 'Aucun rendez-vous',
+                text: l.noAppointments,
+                icon: Icons.event_busy_rounded,
+              ),
+            )
+          else
+            ..._ops.map(
+              (o) => Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: ClinovaModernCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        o.operationType,
+                        style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16, height: 1.25),
+                      ),
+                      const SizedBox(height: 10),
+                      Row(
+                        children: [
+                          if (o.operationDate != null)
+                            ClinovaPill(
+                              text: ClinovaFormatters.formatIsoDateTime(context, o.operationDate),
+                              variant: ClinovaPillVariant.muted,
+                            ),
+                          const SizedBox(width: 8),
+                          if (o.doctorName != null && o.doctorName!.isNotEmpty)
+                            Expanded(
+                              child: Text(
+                                l.doctorLine(o.doctorName!),
+                                style: TextStyle(color: AppTheme.textMuted, fontWeight: FontWeight.w700),
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
                         ],
-                        if (o.doctorName != null && o.doctorName!.isNotEmpty) ...[
-                          const SizedBox(height: 6),
-                          Text(
-                            l.doctorLine(o.doctorName!),
-                            style: TextStyle(color: AppTheme.textMuted, fontSize: 13),
-                          ),
-                        ],
-                        if (o.notes != null && o.notes!.trim().isNotEmpty) ...[
-                          const SizedBox(height: 12),
-                          Text(o.notes!, style: const TextStyle(height: 1.4)),
-                        ],
+                      ),
+                      if (o.notes != null && o.notes!.trim().isNotEmpty) ...[
+                        const SizedBox(height: 12),
+                        Text(o.notes!, style: const TextStyle(height: 1.4)),
                       ],
-                    ),
+                    ],
                   ),
                 ),
               ),
-          ],
-        ),
+            ),
+        ],
       ),
     );
   }

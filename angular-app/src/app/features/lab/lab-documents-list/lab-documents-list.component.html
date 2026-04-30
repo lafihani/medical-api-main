@@ -1,7 +1,14 @@
 <div class="container-fluid">
-  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
-    <h1 class="h4 mb-0 fw-bold">Mes envois PDF</h1>
-    <a [routerLink]="['/', portal.seg(), 'documents', 'new']" class="btn btn-primary">Nouvel envoi</a>
+  <div class="page-head">
+    <div>
+      <h1 class="page-title">Mes envois PDF</h1>
+      <div class="page-subtitle">Historique des documents envoyés aux dossiers patients</div>
+    </div>
+    <div class="page-actions">
+      <a [routerLink]="['/', portal.seg(), 'documents', 'new']" class="btn btn-sm btn-primary">
+        <i class="bi bi-file-earmark-arrow-up me-2"></i>Nouvel envoi
+      </a>
+    </div>
   </div>
 
   @if (error) {
@@ -9,15 +16,21 @@
   }
 
   @if (loading) {
-    <div class="text-center py-5">
-      <div class="spinner-border text-primary"></div>
+    <div class="card card-modern">
+      <div class="card-body text-center py-5">
+        <div class="spinner-border text-primary" role="status"></div>
+      </div>
     </div>
   } @else if (docs.length === 0) {
-    <div class="card border-0 shadow-sm">
-      <div class="card-body text-muted">Aucun document.</div>
+    <div class="card card-modern">
+      <div class="card-body empty-state">
+        <div class="empty-icon"><i class="bi bi-folder2-open"></i></div>
+        <div class="empty-title">Aucun document</div>
+        <div class="empty-text">Faites un “Nouvel envoi” pour ajouter un PDF.</div>
+      </div>
     </div>
   } @else {
-    <div class="card border-0 shadow-sm">
+    <div class="card card-modern">
       <div class="table-responsive">
         <table class="table table-hover mb-0">
           <thead>

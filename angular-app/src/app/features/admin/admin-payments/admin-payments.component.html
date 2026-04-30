@@ -1,33 +1,52 @@
 <div class="container-fluid py-4 px-3 px-lg-4">
-  <h1 class="h4 mb-3">{{ 'ADMIN PAYMENTS' | translate }}</h1>
-  <p class="text-muted small mb-4">{{ 'HELP' | translate }}</p>
+  <div class="page-head">
+    <div>
+      <h1 class="page-title">{{ 'ADMIN PAYMENTS' | translate }}</h1>
+      <div class="page-subtitle">{{ 'HELP' | translate }}</div>
+    </div>
+  </div>
 
-  <div class="card mb-4 shadow-sm">
+  <div class="card card-modern mb-4">
     <div class="card-body">
       <h2 class="h6 mb-3">{{ 'ADMIN_PAYMENTS' | translate }}</h2>
       <div class="row g-2 align-items-end">
         <div class="col-md-2">
           <label class="form-label small">{{ 'PATIENT_ID' | translate }}</label>
-          <input type="number" class="form-control form-control-sm" [(ngModel)]="form.patient_id" name="pid" min="1" />
+          <input type="number" class="form-control" [(ngModel)]="form.patient_id" name="pid" min="1" />
         </div>
         <div class="col-md-2">
           <label class="form-label small">{{ 'AMOUNT' | translate }}</label>
-          <input type="number" step="0.01" class="form-control form-control-sm" [(ngModel)]="form.amount" name="amt" />
+          <input type="number" step="0.01" class="form-control" [(ngModel)]="form.amount" name="amt" />
         </div>
         <div class="col-md-2">
           <label class="form-label small">{{ 'TOTAL_AMOUNT' | translate }}</label>
-          <input type="number" step="0.01" class="form-control form-control-sm" [(ngModel)]="form.total_amount" name="tot" />
+          <input type="number" step="0.01" class="form-control" [(ngModel)]="form.total_amount" name="tot" />
+          <div class="form-text text-wrap">Optionnel : laisser 0 pour calcul auto (dû patient ou = montant).</div>
+        </div>
+        <div class="col-md-2">
+          <label class="form-label small">Statut</label>
+          <select class="form-select" [(ngModel)]="form.status" name="st">
+            <option value="paid">Payé</option>
+            <option value="pending">En attente</option>
+          </select>
         </div>
         <div class="col-md-2">
           <label class="form-label small">{{ 'CURRENCY' | translate }}</label>
-          <input type="text" class="form-control form-control-sm" [(ngModel)]="form.currency" name="cur" />
+          <input type="text" class="form-control" [(ngModel)]="form.currency" name="cur" />
         </div>
         <div class="col-md-2">
           <label class="form-label small">{{ 'PAID_AT' | translate }}</label>
-          <input type="datetime-local" class="form-control form-control-sm" [(ngModel)]="form.paid_at" name="paid" />
+          <input type="datetime-local" class="form-control" [(ngModel)]="form.paid_at" name="paid" [disabled]="form.status === 'pending'" />
         </div>
-        <div class="col-md-2">
-          <button type="button" class="btn btn-primary btn-sm w-100" [disabled]="saving" (click)="submit()">
+        <div class="col-md-2 d-flex flex-column gap-1">
+          <button type="button" class="btn btn-outline-secondary btn-sm" [disabled]="loadingBalance" (click)="loadPatientBalance()">
+            @if (loadingBalance) {
+              <span class="spinner-border spinner-border-sm"></span>
+            } @else {
+              Charger solde
+            }
+          </button>
+          <button type="button" class="btn btn-primary" [disabled]="saving" (click)="submit()">
             @if (saving) {
               <span class="spinner-border spinner-border-sm"></span>
             } @else {
@@ -36,6 +55,9 @@
           </button>
         </div>
       </div>
+      @if (balanceHint) {
+        <div class="alert alert-info small mt-2 mb-0 py-2">{{ balanceHint }}</div>
+      }
       @if (saveError) {
         <div class="alert alert-danger small mt-2 mb-0 py-2">{{ saveError }}</div>
       }
@@ -45,7 +67,7 @@
     </div>
   </div>
 
-  <div class="card shadow-sm">
+  <div class="card card-modern">
     <div class="card-header d-flex justify-content-between align-items-center">
       <span class="fw-semibold">{{ 'LIST' | translate }}</span>
       <button type="button" class="btn btn-outline-secondary btn-sm" [disabled]="loading" (click)="load()">
@@ -69,16 +91,24 @@
                 <th class="text-end">{{ 'COL_AMOUNT' | translate }}</th>
                 <th class="text-end">{{ 'TH_TOTAL' | translate }}</th>
                 <th>{{ 'COL_PROVIDER' | translate }}</th>
+                <th>Statut</th>
               </tr>
             </thead>
             <tbody>
               @for (p of rows; track p.id) {
                 <tr>
-                  <td class="small">{{ p.paid_at | date: 'short' }}</td>
+                  <td class="small">{{ (p.paid_at || p.created_at) | date: 'short' }}</td>
                   <td>{{ p.patient?.user?.name ?? ('#' + p.patient_id) }}</td>
                   <td class="text-end font-monospace">{{ formatMoney(p.amount) }} {{ p.currency }}</td>
                   <td class="text-end font-monospace">{{ formatMoney(p.total_amount) }}</td>
                   <td class="small text-muted">{{ p.provider }}</td>
+                  <td>
+                    @if (p.status === 'pending') {
+                      <span class="badge text-bg-warning">En attente</span>
+                    } @else {
+                      <span class="badge text-bg-success">Payé</span>
+                    }
+                  </td>
                 </tr>
               }
             </tbody>

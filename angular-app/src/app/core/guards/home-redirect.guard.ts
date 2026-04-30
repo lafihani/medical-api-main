@@ -19,6 +19,9 @@ export const homeRedirectGuard: CanActivateFn = () => {
   if (role === 'Nurse') {
     return router.parseUrl('/nurse/dashboard');
   }
+  if (role === 'Secretary') {
+    return router.parseUrl('/secretary/dashboard');
+  }
   if (role === 'Laboratory') {
     return router.parseUrl('/lab/dashboard');
   }

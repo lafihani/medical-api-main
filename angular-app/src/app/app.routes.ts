@@ -53,6 +53,20 @@ const nurseChildren: Routes = [
   { path: 'settings', loadComponent: () => import('./features/profile/profile.component').then((m) => m.ProfileComponent) },
 ];
 
+const secretaryChildren: Routes = [
+  { path: '', redirectTo: 'patients', pathMatch: 'full' },
+  // Dashboard léger (ne charge pas les stats côté API si rôle != admin/doctor).
+  { path: 'dashboard', loadComponent: () => import('./features/dashboard/dashboard.component').then((m) => m.DashboardComponent) },
+  { path: 'patients', loadComponent: () => import('./features/patients/patient-list/patient-list.component').then((m) => m.PatientListComponent) },
+  { path: 'patients/new', loadComponent: () => import('./features/patients/patient-form/patient-form.component').then((m) => m.PatientFormComponent) },
+  { path: 'patients/:id/edit', loadComponent: () => import('./features/patients/patient-form/patient-form.component').then((m) => m.PatientFormComponent) },
+  { path: 'patients/:id', loadComponent: () => import('./features/patients/patient-detail/patient-detail.component').then((m) => m.PatientDetailComponent) },
+  { path: 'doctors', loadComponent: () => import('./features/doctors/doctor-list/doctor-list.component').then((m) => m.DoctorListComponent) },
+  { path: 'profile', loadComponent: () => import('./features/profile/profile.component').then((m) => m.ProfileComponent) },
+  { path: 'settings', loadComponent: () => import('./features/profile/profile.component').then((m) => m.ProfileComponent) },
+  { path: 'notifications', loadComponent: () => import('./features/notifications/notification-list/notification-list.component').then((m) => m.NotificationListComponent) },
+];
+
 const labChildren: Routes = [
   { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
   { path: 'dashboard', loadComponent: () => import('./features/lab/lab-dashboard/lab-dashboard.component').then((m) => m.LabDashboardComponent) },
@@ -79,6 +93,8 @@ const accountantChildren: Routes = [
 export const routes: Routes = [
   { path: '', pathMatch: 'full', canActivate: [homeRedirectGuard], component: EmptyRedirectComponent },
   { path: 'login', loadComponent: () => import('./features/auth/login/login.component').then((m) => m.LoginComponent) },
+  // Login dédié secrétaire (UI séparée ; le backend reste /auth/login)
+  { path: 'secretary/login', loadComponent: () => import('./features/auth/login/login.component').then((m) => m.LoginComponent) },
   {
     path: 'register',
     loadComponent: () =>
@@ -110,6 +126,12 @@ export const routes: Routes = [
     component: MainLayoutComponent,
     canActivate: [authGuard, roleGuard(['Nurse'])],
     children: nurseChildren,
+  },
+  {
+    path: 'secretary',
+    component: MainLayoutComponent,
+    canActivate: [authGuard, roleGuard(['Secretary'])],
+    children: secretaryChildren,
   },
   {
     path: 'lab',

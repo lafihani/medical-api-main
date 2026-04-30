@@ -10,6 +10,7 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Carbon;
 
 class DashboardController extends Controller
 {
@@ -28,15 +29,42 @@ class DashboardController extends Controller
         $doctorsCount = User::where('role', 'Doctor')->count();
         $operationsCount = Operation::count();
         $alertsCount = \App\Models\Alert::where('status', '!=', 'acknowledged')->count();
+        $secretariesCount = User::where('role', 'Secretary')->count();
+
+        $data = [
+            'patients' => $patientsCount,
+            'doctors' => $doctorsCount,
+            'appointments' => $operationsCount,
+            'alerts' => $alertsCount,
+            'secretaries' => $secretariesCount,
+        ];
+
+        if ($user->isAdmin()) {
+            $today = now()->startOfDay();
+            $endToday = now()->endOfDay();
+            $monthStart = now()->copy()->startOfMonth();
+            $monthEnd = now()->copy()->endOfMonth();
+
+            $data['payments_today'] = round((float) Payment::query()
+                ->where('status', 'paid')
+                ->whereBetween('paid_at', [$today, $endToday])
+                ->sum('amount'), 2);
+
+            $data['payments_month'] = round((float) Payment::query()
+                ->where('status', 'paid')
+                ->whereBetween('paid_at', [$monthStart, $monthEnd])
+                ->sum('amount'), 2);
+
+            $data['recent_payments'] = Payment::with(['patient.user', 'recordedBy:id,name'])
+                ->orderByRaw('COALESCE(paid_at, created_at) DESC')
+                ->orderByDesc('id')
+                ->limit(10)
+                ->get(['id', 'patient_id', 'amount', 'total_amount', 'currency', 'paid_at', 'status', 'provider', 'receipt_number', 'recorded_by', 'created_at']);
+        }
 
         return response()->json([
             'success' => true,
-            'data' => [
-                'patients' => $patientsCount,
-                'doctors' => $doctorsCount,
-                'appointments' => $operationsCount,
-                'alerts' => $alertsCount,
-            ],
+            'data' => $data,
         ]);
     }
 
@@ -111,17 +139,67 @@ class DashboardController extends Controller
     {
         $user = Auth::user();
 
-        if (!$user->isAdmin() && !$user->isDoctor()) {
+        if (!$user->isAdmin() && !$user->isDoctor() && ! $user->isSecretary()) {
             return response()->json(['success' => false, 'message' => 'Unauthorized'], 403);
         }
 
-        $doctors = User::where('role', 'Doctor')
+        $doctors = User::query()
+            ->where('role', 'Doctor')
+            ->leftJoin('doctor_availabilities as da', 'da.doctor_id', '=', 'users.id')
+            ->orderBy('users.name')
+            ->get([
+                'users.*',
+                'da.status as availability_status',
+                'da.last_seen_at as availability_last_seen_at',
+            ]);
+
+        // Compter les patients "actifs" par médecin (indicateur simple de charge/occupation).
+        $activeCounts = Patient::query()
+            ->select('assigned_doctor_id', DB::raw('COUNT(*) as cnt'))
+            ->whereNotNull('assigned_doctor_id')
+            ->where('status', 'admitted')
+            ->groupBy('assigned_doctor_id')
+            ->pluck('cnt', 'assigned_doctor_id');
+
+        $now = Carbon::now();
+        $doctors = $doctors->map(function ($d) use ($activeCounts, $now) {
+            $lastSeen = $d->availability_last_seen_at ? Carbon::parse($d->availability_last_seen_at) : null;
+            $isStale = $lastSeen ? $lastSeen->diffInSeconds($now) > 180 : true; // 3 minutes
+
+            // Si le doctor n'a pas "ping" récemment → offline (évite de montrer "available" alors qu'il n'est pas en ligne).
+            $status = $d->availability_status ?: 'offline';
+            if ($isStale) {
+                $status = 'offline';
+            }
+
+            $d->availability_status = $status;
+            $d->active_patients_count = (int) ($activeCounts[$d->id] ?? 0);
+            return $d;
+        });
+
+        return response()->json([
+            'success' => true,
+            'data' => $doctors,
+        ]);
+    }
+
+    /**
+     * Liste des infirmiers (admin : notifications / orientation patient).
+     */
+    public function nurses()
+    {
+        $user = Auth::user();
+        if (! $user || ! $user->isAdmin()) {
+            return response()->json(['success' => false, 'message' => 'Unauthorized'], 403);
+        }
+
+        $nurses = User::where('role', 'Nurse')
             ->orderBy('name')
             ->get();
 
         return response()->json([
             'success' => true,
-            'data' => $doctors,
+            'data' => $nurses,
         ]);
     }
 
@@ -174,6 +252,7 @@ class DashboardController extends Controller
         $to = $request->get('to') ? \Carbon\Carbon::parse($request->get('to'))->endOfDay() : now()->endOfDay();
 
         $paymentsIn = (float) Payment::query()
+            ->where('status', 'paid')
             ->whereNotNull('paid_at')
             ->whereBetween('paid_at', [$from, $to])
             ->sum('amount');
@@ -193,6 +272,7 @@ class DashboardController extends Controller
         $netCashLike = round($paymentsIn - $inventoryPurchasesOut, 2);
 
         $paymentsByPatient = Payment::query()
+            ->where('status', 'paid')
             ->whereNotNull('paid_at')
             ->whereBetween('paid_at', [$from, $to])
             ->selectRaw('patient_id, SUM(amount) as total_paid')

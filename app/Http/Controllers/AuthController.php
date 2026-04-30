@@ -46,14 +46,25 @@ class AuthController extends Controller
         try {
             $login = trim((string) $request->input('username'));
             $password = (string) $request->input('password');
+            $loginLower = mb_strtolower($login);
 
             // Permettre la connexion via username OU email dans le champ "username" (UI: Identifiant)
             $attempts = [];
             if (filter_var($login, FILTER_VALIDATE_EMAIL)) {
                 $attempts[] = ['email' => $login, 'password' => $password];
+                if ($loginLower !== $login) {
+                    $attempts[] = ['email' => $loginLower, 'password' => $password];
+                }
             } else {
                 $attempts[] = ['username' => $login, 'password' => $password];
+                // Windows / UI : éviter les erreurs de casse (Admin vs admin)
+                if ($loginLower !== $login) {
+                    $attempts[] = ['username' => $loginLower, 'password' => $password];
+                }
                 $attempts[] = ['email' => $login, 'password' => $password];
+                if ($loginLower !== $login) {
+                    $attempts[] = ['email' => $loginLower, 'password' => $password];
+                }
             }
 
             $token = null;

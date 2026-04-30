@@ -4,13 +4,21 @@ export interface Patient {
   id: number;
   user_id: number;
   assigned_doctor_id?: number | null;
+  assigned_nurse_id?: number | null;
   assigned_at?: string | null;
   first_name?: string | null;
   last_name?: string | null;
+  birth_date?: string | null;
   age: number;
   gender: string;
   phone?: string | null;
   address?: string | null;
+  /** Numéro de chambre (saisi à l’admission, visible staff) */
+  chamber_number?: string | null;
+  room_number?: string | null;
+  bed_number?: string | null;
+  /** Statut du patient (ex: admitted, discharged, ...) */
+  status?: string | null;
   medical_history?: string | null;
   diagnosis?: string | null;
   current_illness?: string | null;

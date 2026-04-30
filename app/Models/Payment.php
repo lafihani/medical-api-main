@@ -24,6 +24,7 @@ class Payment extends Model
         'amount',
         'currency',
         'paid_at',
+        'status',
         'provider',
         'external_id',
     ];

@@ -1,9 +1,23 @@
-<div class="container-fluid">
-  <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-4">
-    <h1 class="h4 mb-0 fw-bold">Patients</h1>
-    @if (canAdd()) {
-      <a [routerLink]="['/', portal.seg(), 'patients', 'new']" class="btn btn-primary">Ajouter un patient</a>
-    }
+<div class="container-fluid patient-list-page">
+  <div class="page-head">
+    <div>
+      <h1 class="page-title">Patients</h1>
+      <p class="page-subtitle">
+        Gestion des dossiers patients (liste, accès rapide, suivi).
+      </p>
+    </div>
+    <div class="page-actions">
+      @if (searchQuery) {
+        <a [routerLink]="['/', portal.seg(), 'patients']" class="btn btn-sm btn-outline-primary">
+          <i class="bi bi-x-circle me-2"></i>Effacer le filtre
+        </a>
+      }
+      @if (canAdd()) {
+        <a [routerLink]="['/', portal.seg(), 'patients', 'new']" class="btn btn-sm btn-primary">
+          <i class="bi bi-person-plus-fill me-2"></i>Ajouter un patient
+        </a>
+      }
+    </div>
   </div>
 
   @if (error) {
@@ -16,67 +30,113 @@
       <p class="mt-2 text-muted">Chargement...</p>
     </div>
   } @else if (patients.length === 0) {
-    <div class="card border-0 shadow-sm">
-      <div class="card-body text-center py-5 text-muted">Aucun patient.</div>
-    </div>
-  } @else {
-    @if (searchQuery) {
-      <p class="text-muted small mb-2">Résultats pour « {{ searchQuery }} » : {{ filteredPatients.length }} patient(s)</p>
-    }
-    <div class="card border-0 shadow-sm overflow-hidden">
-      <div class="table-responsive">
-        <table class="table table-hover mb-0">
-          <thead class="table-light">
-            <tr>
-              <th>Nom</th>
-              <th>Âge</th>
-              <th>Genre</th>
-              <th>Antécédents</th>
-              @if (canDelete() || isLabPortal()) {
-                <th class="text-end"></th>
-              }
-            </tr>
-          </thead>
-          <tbody>
-            @for (p of filteredPatients; track p.id) {
-              <tr>
-                <td>
-                  <div class="d-flex align-items-center gap-2">
-                    @if (p.user?.profile_photo_url) {
-                      <img [src]="p.user?.profile_photo_url" alt="" class="rounded-circle flex-shrink-0" style="width: 36px; height: 36px; object-fit: cover;" />
-                    } @else {
-                      <span class="rounded-circle bg-primary bg-opacity-10 text-primary d-flex align-items-center justify-content-center flex-shrink-0" style="width: 36px; height: 36px; font-size: 0.9rem;">
-                        {{ ((p.first_name || p.last_name) ? (p.first_name + ' ' + p.last_name).trim() : p.user?.name || 'P').charAt(0) }}
-                      </span>
-                    }
-                    <div>
-                      <a [routerLink]="['/', portal.seg(), 'patients', p.id]" class="fw-medium text-decoration-none">
-                        {{ (p.first_name || p.last_name) ? (p.first_name + ' ' + p.last_name).trim() : (p.user?.name ?? 'Patient #' + p.id) }}
-                      </a>
-                      @if (!isLabPortal()) {
-                        <a [routerLink]="['/', portal.seg(), 'patients', p.id, 'suivi']" class="btn btn-sm btn-outline-primary ms-2">Suivi</a>
-                      }
-                    </div>
-                  </div>
-                </td>
-                <td>{{ p.age }} ans</td>
-                <td>{{ p.gender === 'Male' ? 'Homme' : (p.gender === 'Female' ? 'Femme' : 'Autre') }}</td>
-                <td class="text-muted">{{ p.medical_history ?? '—' }}</td>
-                @if (canDelete() || isLabPortal()) {
-                  <td class="text-end">
-                    @if (isLabPortal()) {
-                      <a [routerLink]="['/', portal.seg(), 'documents', 'new']" [queryParams]="{ patientId: p.id }" class="btn btn-sm btn-primary">PDF</a>
-                    }
-                    @if (canDelete()) {
-                      <button type="button" class="btn btn-sm btn-outline-danger ms-1" (click)="deletePatient(p.id, $event)">Supprimer</button>
-                    }
-                  </td>
-                }
-              </tr>
-            }
-          </tbody>
-        </table>
+    <div class="card card-modern empty-card">
+      <div class="card-body text-center py-5">
+        <div class="empty-icon"><i class="bi bi-people"></i></div>
+        <div class="empty-title">Aucun patient</div>
+        <div class="empty-text text-muted">Créez un dossier patient pour commencer.</div>
       </div>
     </div>
+  } @else {
+    <div class="list-toolbar">
+      <div class="list-toolbar-left">
+        <div class="list-meta">
+          <span class="list-count">{{ filteredPatients.length }}</span>
+          <span class="text-muted">patient(s)</span>
+        </div>
+        @if (searchQuery) {
+          <span class="search-chip">
+            <i class="bi bi-search me-1"></i>
+            « {{ searchQuery }} »
+          </span>
+        }
+      </div>
+      <div class="list-toolbar-right">
+        <a [routerLink]="['/', portal.seg(), 'notifications']" class="btn btn-sm btn-outline-secondary">
+          <i class="bi bi-bell me-2"></i>Notifications
+        </a>
+      </div>
+    </div>
+
+    @if (filteredPatients.length === 0) {
+      <div class="card card-modern empty-card">
+        <div class="card-body text-center py-5">
+          <div class="empty-icon"><i class="bi bi-search"></i></div>
+          <div class="empty-title">Aucun résultat</div>
+          <div class="empty-text text-muted">Essayez un autre terme de recherche.</div>
+        </div>
+      </div>
+    } @else {
+      <div class="card card-modern overflow-hidden">
+        <div class="table-responsive">
+          <table class="table table-modern mb-0">
+            <thead>
+              <tr>
+                <th>Nom</th>
+                <th class="d-none d-lg-table-cell">Téléphone</th>
+                <th>Chambre</th>
+                <th class="d-none d-xl-table-cell">Statut</th>
+                @if (canDelete() || isLabPortal()) {
+                  <th class="text-end"></th>
+                }
+              </tr>
+            </thead>
+            <tbody>
+              @for (p of filteredPatients; track p.id) {
+                <tr>
+                  <td>
+                    <div class="d-flex align-items-center gap-3">
+                      @if (p.user?.profile_photo_url) {
+                        <img [src]="p.user?.profile_photo_url" alt="" class="rounded-circle flex-shrink-0" style="width: 36px; height: 36px; object-fit: cover;" />
+                      } @else {
+                        <span class="avatar-initial flex-shrink-0">
+                          {{ ((p.first_name || p.last_name) ? (p.first_name + ' ' + p.last_name).trim() : p.user?.name || 'P').charAt(0) }}
+                        </span>
+                      }
+                      <div>
+                        <a [routerLink]="['/', portal.seg(), 'patients', p.id]" class="fw-medium text-decoration-none">
+                          {{ (p.first_name || p.last_name) ? (p.first_name + ' ' + p.last_name).trim() : (p.user?.name ?? 'Patient #' + p.id) }}
+                        </a>
+                        <div class="small text-muted">
+                          #{{ p.id }} · {{ p.age }} ans · {{ p.gender === 'Male' ? 'Homme' : (p.gender === 'Female' ? 'Femme' : 'Autre') }}
+                        </div>
+                        @if (!isLabPortal()) {
+                          <a [routerLink]="['/', portal.seg(), 'patients', p.id, 'suivi']" class="btn btn-sm btn-outline-primary mt-2">Suivi</a>
+                        }
+                      </div>
+                    </div>
+                  </td>
+                  <td class="d-none d-lg-table-cell">
+                    <span class="text-muted">{{ p.phone ?? '—' }}</span>
+                  </td>
+                  <td>
+                    <span class="room-pill">{{ p.chamber_number?.trim() ? p.chamber_number : '—' }}</span>
+                  </td>
+                  <td class="d-none d-xl-table-cell">
+                    <span class="status-pill" [class.status-pill--ok]="p.status === 'admitted'">
+                      {{ p.status ?? '—' }}
+                    </span>
+                  </td>
+                  @if (canDelete() || isLabPortal()) {
+                    <td class="text-end">
+                      @if (isLabPortal()) {
+                        <a [routerLink]="['/', portal.seg(), 'documents', 'new']" [queryParams]="{ patientId: p.id }" class="btn btn-sm btn-primary">
+                          <i class="bi bi-file-earmark-pdf me-1"></i>PDF
+                        </a>
+                      }
+                      @if (canDelete()) {
+                        <button type="button" class="btn btn-sm btn-outline-danger ms-1" (click)="deletePatient(p.id, $event)">
+                          <i class="bi bi-trash me-1"></i>Supprimer
+                        </button>
+                      }
+                    </td>
+                  }
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    }
   }
 </div>
