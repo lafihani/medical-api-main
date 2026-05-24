@@ -165,4 +165,7 @@ Choisir la cible (Chrome, Android, iOS) si demandé.
 ## Licence
 
 MIT.
+<<<<<<< HEAD
 "# medical-api-main-PFE" 
+=======
+>>>>>>> 2364fe024a2da329a18d6b2d6135dc7774afcf35

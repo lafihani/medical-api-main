@@ -1,5 +1,12 @@
+<<<<<<< HEAD
 /vendor
 /node_modules
 .env
 /storage/*.key
+=======
+/vendor
+/node_modules
+.env
+/storage/*.key
+>>>>>>> 2364fe024a2da329a18d6b2d6135dc7774afcf35
 /public/storage
