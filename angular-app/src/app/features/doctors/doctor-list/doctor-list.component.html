@@ -34,6 +34,9 @@
                 }
               </div>
               <h3 class="h6 fw-semibold mb-1">{{ d.name }}</h3>
+              @if (d.specialty?.trim()) {
+                <p class="text-primary small fw-medium mb-1">{{ d.specialty }}</p>
+              }
               <p class="text-muted small mb-2">{{ d.email }}</p>
 
               <div class="d-flex flex-wrap justify-content-center gap-2">

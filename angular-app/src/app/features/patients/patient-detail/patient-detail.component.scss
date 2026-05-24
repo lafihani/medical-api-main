@@ -139,4 +139,47 @@
     flex-wrap: wrap;
     gap: 0.35rem;
   }
+
+  .identity-meta--prominent {
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  .staff-mobile-quick--detail {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+
+  .staff-mobile-quick--detail .min-touch {
+    min-height: 48px;
+    font-weight: 700;
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  .staff-med-section__title {
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin: 0 0 12px;
+  }
+
+  .staff-med-section {
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .staff-med-section:last-of-type {
+    border-bottom: none;
+    padding-bottom: 0;
+  }
+
+  .min-touch {
+    min-height: 48px;
+  }
 }

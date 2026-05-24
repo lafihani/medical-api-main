@@ -1,24 +1,28 @@
 import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
+import { TranslateModule } from '@ngx-translate/core';
 import { ApiService } from '../../../core/services/api.service';
 import { PortalService } from '../../../core/services/portal.service';
 import { NotificationItem } from '../../../core/models/notification.model';
 import { AuthService } from '../../../core/services/auth.service';
 import { NotificationRealtimeService } from '../../../core/services/notification-realtime.service';
+import { AppTranslateService } from '../../../core/services/translate.service';
+import { ClinPageHeadComponent } from '../../../shared/ui/clin-page-head/clin-page-head.component';
 
 @Component({
   selector: 'app-notification-list',
   standalone: true,
-  imports: [CommonModule, RouterLink],
+  imports: [CommonModule, RouterLink, TranslateModule, ClinPageHeadComponent],
   templateUrl: './notification-list.component.html',
   styleUrl: './notification-list.component.scss',
 })
 export class NotificationListComponent implements OnInit {
   private api = inject(ApiService);
+  private realtime = inject(NotificationRealtimeService);
+  private translate = inject(AppTranslateService);
   readonly auth = inject(AuthService);
   readonly portal = inject(PortalService);
-  private realtime = inject(NotificationRealtimeService);
 
   items: NotificationItem[] = [];
   loading = true;
@@ -26,12 +30,13 @@ export class NotificationListComponent implements OnInit {
 
   ngOnInit(): void {
     this.load();
-    // Temps réel: ajoute les nouvelles notifications sans rechargement.
     this.realtime.start();
     this.realtime.notifications$.subscribe((n) => {
       const idx = this.items.findIndex((x) => x.id === n.id);
       if (idx >= 0) {
-        this.items[idx] = { ...this.items[idx], ...n };
+        const copy = [...this.items];
+        copy[idx] = { ...copy[idx], ...n };
+        this.items = copy;
       } else {
         this.items = [n, ...this.items].slice(0, 200);
       }
@@ -61,7 +66,7 @@ export class NotificationListComponent implements OnInit {
         this.loading = false;
       },
       error: (err) => {
-        this.error = err.error?.message ?? 'Erreur';
+        this.error = this.translate.apiErrorMessage(err.error?.message) || this.translate.instant('STAFF.NOTIF_LOAD_ERROR');
         this.loading = false;
       },
     });
@@ -73,7 +78,7 @@ export class NotificationListComponent implements OnInit {
   }
 
   acknowledge(n: NotificationItem): void {
+    if (n.acknowledged_at) return;
     this.api.acknowledgeNotification(n.id).subscribe({ next: () => this.load() });
   }
 }
-

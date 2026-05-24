@@ -1,7 +1,7 @@
 <div class="accountant-dashboard-page container-fluid py-4 px-3 px-lg-4">
   <header class="accountant-hero mb-4">
-    <h1 class="accountant-title">{{ 'ACCOUNTANT' | translate }}</h1>
-    <p class="accountant-lead">{{ 'ACCOUNTANT' | translate }}</p>
+    <h1 class="accountant-title">{{ 'Espace comptable' | translate }}</h1>
+    <p class="accountant-lead">{{ 'Suivi des admissions et des sorties, et file d’attente caisse pour les dossiers avec solde restant.' | translate }}</p>
   </header>
 
   <div class="row g-4 mb-4">
@@ -10,17 +10,17 @@
         <div class="ad-card-header border-0 pb-0">
           <h2>
             <i class="bi bi-calendar3"></i>
-            {{ 'ACCOUNTANT STATS PERIOD' | translate }}
+            {{ 'Période d’analyse' | translate }}
           </h2>
         </div>
         <div class="ad-card-body pt-2">
           <div class="row g-2 align-items-end">
             <div class="col-6">
-              <label class="form-label small text-muted mb-1">{{ 'DATE_FROM' | translate }}</label>
+              <label class="form-label small text-muted mb-1">{{ 'Du' | translate }}</label>
               <input type="date" class="form-control form-control-sm" [(ngModel)]="statsFrom" name="statsFrom" />
             </div>
             <div class="col-6">
-              <label class="form-label small text-muted mb-1">{{ 'DATE_TO' | translate }}</label>
+            <label class="form-label small text-muted mb-1">{{ 'Au' | translate }}</label>
               <input type="date" class="form-control form-control-sm" [(ngModel)]="statsTo" name="statsTo" />
             </div>
             <div class="col-12 mt-3">
@@ -30,7 +30,7 @@
                 } @else {
                   <i class="bi bi-arrow-clockwise me-1"></i>
                 }
-                {{ 'REFRESH_STATS' | translate }}
+                {{ 'Actualiser' | translate }}
               </button>
             </div>
           </div>
@@ -51,8 +51,8 @@
                 <div class="spinner-border spinner-border-sm text-primary" role="status"></div>
               } @else {
                 <div class="stat-pill-value">{{ stats?.entrants ?? '—' }}</div>
-                <div class="stat-pill-label">{{ 'ENTRANTS' | translate }}</div>
-                <div class="stat-pill-hint">{{ 'ENTRANTS_HINT' | translate }}</div>
+                <div class="stat-pill-label">{{ 'Patients entrants' | translate }}</div>
+                <div class="stat-pill-hint">{{ 'Admissions enregistrées sur la période' | translate }}</div>
               }
             </div>
           </div>
@@ -65,8 +65,8 @@
                 <div class="spinner-border spinner-border-sm" role="status"></div>
               } @else {
                 <div class="stat-pill-value">{{ stats?.sortants ?? '—' }}</div>
-                <div class="stat-pill-label">{{ 'SORTANTS' | translate }}</div>
-                <div class="stat-pill-hint">{{ 'SORTANTS_HINT' | translate }}</div>
+                <div class="stat-pill-label">{{ 'Patients sortants' | translate }}</div>
+                <div class="stat-pill-hint">{{ 'Sorties enregistrées sur la période' | translate }}</div>
               }
             </div>
           </div>
@@ -75,8 +75,8 @@
           <a routerLink="/accountant/patients" class="ad-link-tile d-block">
             <i class="bi bi-people-fill"></i>
             <div class="ad-link-tile-text flex-grow-1">
-              <strong>{{ 'SHORTCUT PATIENTS' | translate }}</strong>
-              <span>{{ 'SHORTCUT PATIENTS DESC' | translate }}</span>
+              <strong>{{ 'Dossiers patients' | translate }}</strong>
+              <span>{{ 'Consulter ou modifier les fiches et la facturation' | translate }}</span>
             </div>
             <i class="bi bi-chevron-right ms-auto opacity-50"></i>
           </a>
@@ -89,15 +89,15 @@
     <div class="ad-card-header border-0 pb-0">
       <h2 id="fin-heading">
         <i class="bi bi-graph-up-arrow"></i>
-        {{ 'FIN_TITLE' | translate }}
+        {{ 'Flux de caisse et résultat (période)' | translate }}
       </h2>
-      <p class="ad-card-help mb-0 small">{{ 'FIN_HELP' | translate }}</p>
+      <p class="ad-card-help mb-0 small">{{ 'Suivi des flux de caisse et des résultats sur la période' | translate }}</p>
     </div>
     <div class="ad-card-body pt-2">
       @if (financialError) {
         <div class="alert alert-danger small mb-0 py-2">{{ financialError }}</div>
       } @else if (financialLoading && !financial) {
-        <div class="text-muted small">{{ 'COMMON.LOADING' | translate }}</div>
+        <div class="text-muted small">{{ 'Chargement des flux de caisse et des résultats...' | translate }}</div>
       } @else if (financial) {
         <div class="row g-3">
           <div class="col-sm-6 col-lg-3">
@@ -105,7 +105,7 @@
               <div class="stat-pill-icon"><i class="bi bi-arrow-down-circle"></i></div>
               <div>
                 <div class="stat-pill-value text-success font-monospace">{{ formatMoney(financial.cash_in_from_patients) }}</div>
-                <div class="stat-pill-label">{{ 'FIN_CASH_IN' | translate }}</div>
+                <div class="stat-pill-label">{{ 'Entrées de caisse' | translate }}</div>
               </div>
             </div>
           </div>
@@ -114,7 +114,7 @@
               <div class="stat-pill-icon"><i class="bi bi-arrow-up-circle"></i></div>
               <div>
                 <div class="stat-pill-value text-danger font-monospace">{{ formatMoney(financial.cash_out_inventory_purchases) }}</div>
-                <div class="stat-pill-label">{{ 'FIN_CASH_OUT' | translate }}</div>
+                <div class="stat-pill-label">{{ 'Sorties de caisse' | translate }}</div>
               </div>
             </div>
           </div>
@@ -123,7 +123,7 @@
               <div class="stat-pill-icon"><i class="bi bi-box-seam"></i></div>
               <div>
                 <div class="stat-pill-value font-monospace">{{ formatMoney(financial.inventory_consumption_value) }}</div>
-                <div class="stat-pill-label">{{ 'FIN_CONSUMPTION' | translate }}</div>
+                <div class="stat-pill-label">{{ 'Consommation d’inventaire' | translate }}</div>
               </div>
             </div>
           </div>
@@ -132,21 +132,21 @@
               <div class="stat-pill-icon"><i class="bi bi-calculator"></i></div>
               <div>
                 <div class="stat-pill-value font-monospace text-primary">{{ formatMoney(financial.profit_loss_simple) }}</div>
-                <div class="stat-pill-label">{{ 'FIN_PLS' | translate }}</div>
-                <div class="stat-pill-hint small">{{ 'FIN_NET_HINT' | translate }} {{ formatMoney(financial.net_estimated) }}</div>
+                <div class="stat-pill-label">{{ 'Résultat net estimé' | translate }}</div>
+                <div class="stat-pill-hint small">{{ 'Solde caisse / achats :' | translate }} {{ formatMoney(financial.net_estimated) }}</div>
               </div>
             </div>
           </div>
         </div>
         @if (financial.payments_by_patient.length) {
           <div class="mt-4">
-            <h3 class="h6">{{ 'FIN_BY_CLIENT' | translate }}</h3>
+            <h3 class="h6">{{ 'Paiements par patient' | translate }}</h3>
             <div class="table-responsive ad-table-wrap">
               <table class="ad-table table table-sm mb-0">
                 <thead>
                   <tr>
-                    <th>{{ 'TH_PATIENT' | translate }}</th>
-                    <th class="text-end">{{ 'TH_PAID_PERIOD' | translate }}</th>
+                    <th>{{ 'Patient' | translate }}</th>
+                    <th class="text-end">{{ 'Période payée' | translate }}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -168,8 +168,8 @@
   <a routerLink="/accountant/inventory" class="ad-link-tile d-block mb-4">
     <i class="bi bi-box-seam"></i>
     <div class="ad-link-tile-text flex-grow-1">
-      <strong>{{ 'INV_MANAGE_TITLE' | translate }}</strong>
-      <span>{{ 'INV_MANAGE_DESC' | translate }}</span>
+      <strong>{{ 'Gestion de l’inventaire' | translate }}</strong>
+      <span>{{ 'Gestion des entrées et sorties d’inventaire' | translate }}</span>
     </div>
     <i class="bi bi-chevron-right ms-auto opacity-50"></i>
   </a>
@@ -179,9 +179,9 @@
       <div>
         <h2 id="cashier-queue-heading">
           <i class="bi bi-cash-stack"></i>
-          {{ 'QUEUE_TITLE' | translate }}
+          {{ 'File caisse — sorties à régler' | translate }}
         </h2>
-        <p class="ad-card-help mb-0">{{ 'QUEUE_HELP' | translate }}</p>
+        <p class="ad-card-help mb-0">{{ 'Patients déjà sortis avec un reste dû ou une facturation ouverte.' | translate }}</p>
       </div>
       <button
         type="button"
@@ -194,7 +194,7 @@
         } @else {
           <i class="bi bi-arrow-repeat me-1"></i>
         }
-        {{ 'REFRESH_QUEUE' | translate }}
+        {{ 'Actualiser' | translate }}
       </button>
     </div>
     <div class="ad-card-body pt-0">
@@ -203,13 +203,13 @@
       } @else if (queueLoading && !queueRows.length) {
         <div class="text-center py-5 text-muted">
           <div class="spinner-border text-primary mb-2" role="status"></div>
-          <p class="small mb-0">{{ 'LOADING_QUEUE' | translate }}</p>
+          <p class="small mb-0">{{ 'Chargement de la file caisse...' | translate }}</p>
         </div>
       } @else if (!queueRows.length) {
         <div class="text-center py-5 px-2">
           <i class="bi bi-inbox display-6 text-muted opacity-50 d-block mb-2"></i>
           <p class="text-muted mb-0 small" style="max-width: 36rem; margin-inline: auto">
-            {{ 'EMPTY_QUEUE' | translate }}
+            {{ 'Aucune sortie avec solde en attente. Les dossiers apparaissent ici lorsqu’un reste est dû après la sortie.' | translate }}
           </p>
         </div>
       } @else {
@@ -217,11 +217,11 @@
           <table class="ad-table table mb-0">
             <thead>
               <tr>
-                <th>{{ 'TH_PATIENT' | translate }}</th>
-                <th>{{ 'TH_DISCHARGE' | translate }}</th>
-                <th class="text-end">{{ 'TH_TOTAL' | translate }}</th>
-                <th class="text-end">{{ 'TH_PAID' | translate }}</th>
-                <th class="text-end">{{ 'TH_REMAINING' | translate }}</th>
+                <th>{{ 'Patient' | translate }}</th>
+                <th>{{ 'Sortie' | translate }}</th>
+                <th class="text-end">{{ 'Total dû' | translate }}</th>
+                <th class="text-end">{{ 'Payé' | translate }}</th>
+                <th class="text-end">{{ 'Reste' | translate }}</th>
                 <th class="text-end"></th>
               </tr>
             </thead>
@@ -235,14 +235,14 @@
                   <td class="text-end ad-badge-remain font-monospace">{{ formatMoney(row.balance.remaining) }}</td>
                   <td class="text-end">
                     <a [routerLink]="['/accountant/patients', row.patient.id]" class="btn btn-sm btn-outline-primary">
-                      {{ 'OPEN_RECORD' | translate }}
+                      {{ 'Ouvrir le dossier' | translate }}
                     </a>
                   </td>
                 </tr>
                 @if (row.balance.billing_breakdown.length) {
                   <tr class="ad-row-detail">
                     <td colspan="6">
-                      <span class="text-muted me-2 fw-semibold">{{ 'DETAIL_FEES' | translate }} :</span>
+                      <span class="text-muted me-2 fw-semibold">{{ 'Détail des frais' | translate }} :</span>
                       @for (line of row.balance.billing_breakdown; track line.label) {
                         <span class="me-3 text-nowrap">{{ line.label }} · {{ formatMoney(line.amount) }}</span>
                       }
@@ -253,7 +253,7 @@
             </tbody>
           </table>
         </div>
-        <p class="ad-footnote mb-0">{{'CURRENCY_FOOTNOTE' | translate }}</p>
+        <p class="ad-footnote mb-0">{{'Les montants suivent la devise renseignée sur chaque dossier (souvent TND).' | translate }}</p>
       }
     </div>
   </section>

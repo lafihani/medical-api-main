@@ -1,14 +1,27 @@
 import 'dart:io';
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter_gen/gen_l10n/app_localizations.dart';
 import 'package:image_picker/image_picker.dart';
 import '../services/api_service.dart';
 import '../models/user_model.dart';
 import '../theme/app_theme.dart';
 import '../widgets/clinova_ui.dart';
+import '../config/app_assets.dart';
 
 class ProfileTab extends StatefulWidget {
-  const ProfileTab({super.key});
+  /// Mode patient (app mobile) : pas de grande bannière sous le titre, vignette uniquement dans l’en-tête.
+  final bool patientSlimLayout;
+
+  final bool staffTabActive;
+  final int staffHomeRefreshNonce;
+
+  const ProfileTab({
+    super.key,
+    this.patientSlimLayout = false,
+    this.staffTabActive = false,
+    this.staffHomeRefreshNonce = 0,
+  });
 
   @override
   State<ProfileTab> createState() => _ProfileTabState();
@@ -33,6 +46,14 @@ class _ProfileTabState extends State<ProfileTab> {
   void dispose() {
     _availabilityHeartbeat?.cancel();
     super.dispose();
+  }
+
+  @override
+  void didUpdateWidget(covariant ProfileTab oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.staffTabActive && widget.staffHomeRefreshNonce != oldWidget.staffHomeRefreshNonce) {
+      _load();
+    }
   }
 
   Future<void> _load() async {
@@ -118,7 +139,7 @@ class _ProfileTabState extends State<ProfileTab> {
       if (mounted) {
         setState(() {
           _user = u;
-          _message = 'Photo de profil enregistrée. Visible par votre médecin.';
+          _message = 'Photo enregistrée.';
         });
       }
     } catch (e) {
@@ -130,29 +151,63 @@ class _ProfileTabState extends State<ProfileTab> {
 
   @override
   Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context)!;
+
+    Widget pageIntro() => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            ClinovaPageHeader(
+              title: l.profile,
+              subtitle: l.moreProfileDesc,
+              icon: Icons.person_rounded,
+              trailing: widget.patientSlimLayout
+                  ? ClinovaHeaderThumb(
+                      assetPath: AppAssets.bannerPatient,
+                      semanticLabel: l.profile,
+                    )
+                  : null,
+            ),
+            if (!widget.patientSlimLayout) ...[
+              const SizedBox(height: 12),
+              ClinovaIllustrationBanner(
+                assetPath: AppAssets.bannerWellness,
+                height: 88,
+                semanticLabel: l.profile,
+              ),
+            ],
+            const SizedBox(height: 16),
+          ],
+        );
+
     if (_loading) {
-      return const Center(
-        child: Padding(
-          padding: EdgeInsets.all(32),
-          child: CircularProgressIndicator(),
-        ),
+      return ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+        children: [
+          pageIntro(),
+          ClinovaModernCard(
+            padding: const EdgeInsets.symmetric(vertical: 32),
+            child: const Center(child: CircularProgressIndicator()),
+          ),
+        ],
       );
     }
     if (_error != null) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: ClinovaSurfaceCard(
+      return ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+        children: [
+          pageIntro(),
+          ClinovaModernCard(
             child: Column(
-              mainAxisSize: MainAxisSize.min,
               children: [
-                Text(_error!, textAlign: TextAlign.center, style: const TextStyle(color: Colors.red)),
+                Text(_error!, textAlign: TextAlign.center, style: TextStyle(color: Colors.red.shade800, fontWeight: FontWeight.w700)),
                 const SizedBox(height: 16),
-                FilledButton(onPressed: _load, child: const Text('Réessayer')),
+                FilledButton(onPressed: _load, child: Text(l.actionRetry)),
               ],
             ),
           ),
-        ),
+        ],
       );
     }
     final u = _user;
@@ -163,13 +218,9 @@ class _ProfileTabState extends State<ProfileTab> {
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+      physics: const AlwaysScrollableScrollPhysics(),
       children: [
-        const ClinovaPageHeader(
-          title: 'Profil',
-          subtitle: 'Votre photo est visible par votre médecin sur la plateforme Clinova.',
-          icon: Icons.person_rounded,
-        ),
-        const SizedBox(height: 16),
+        pageIntro(),
         ClinovaModernCard(
           child: Column(
             children: [

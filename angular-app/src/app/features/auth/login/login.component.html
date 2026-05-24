@@ -1,5 +1,14 @@
 <div class="auth-page login-page" [class.rtl]="translate.isRtl()">
   <div class="auth-lang">
+    <button
+      type="button"
+      class="lang-btn lang-btn-theme"
+      (click)="theme.toggleDark()"
+      [attr.aria-pressed]="theme.isDark()"
+      [attr.aria-label]="theme.isDark() ? ('COMMON.THEME_LIGHT' | translate) : ('COMMON.THEME_DARK' | translate)"
+    >
+      <i class="bi" [class.bi-moon-stars-fill]="!theme.isDark()" [class.bi-sun-fill]="theme.isDark()"></i>
+    </button>
     @for (loc of translate.supportedLocales; track loc.code) {
       <button type="button" class="lang-btn" [class.active]="translate.current() === loc.code" (click)="translate.use(loc.code)">{{ loc.label }}</button>
     }
@@ -13,10 +22,10 @@
           <i class="bi bi-heart-pulse"></i>
           <span>{{ 'Clinova' | translate }}</span>
         </div>
-        <h1 class="auth-title">{{ 'LOGIN' | translate }}</h1>
-        <p class="auth-subtitle">{{ 'SIGN_IN' | translate }}</p>
+        <h1 class="auth-title">{{ 'Connexion' | translate }}</h1>
+        <p class="auth-subtitle">{{ 'Connexion à votre compte' | translate }}</p>
 
-        <form [formGroup]="form" (ngSubmit)="submit()" class="auth-form">
+        <form [formGroup]="form" (ngSubmit)="submit()" class="auth-form" novalidate>
           @if (error) {
             <div class="auth-error">
               <i class="bi bi-exclamation-circle"></i>
@@ -25,22 +34,36 @@
           }
           <div class="input-group-auth">
             <i class="bi bi-person input-icon"></i>
-            <input id="username" type="text" formControlName="username" class="input-auth" [placeholder]="'USERNAME' | translate" />
+            <input
+              id="username"
+              type="text"
+              formControlName="username"
+              class="input-auth"
+              autocomplete="identifiant-du-compte"
+              [placeholder]="'Identifiant' | translate"
+            />
           </div>
           <div class="input-group-auth">
             <i class="bi bi-lock input-icon"></i>
-            <input id="password" type="password" formControlName="password" class="input-auth" [placeholder]="'PASSWORD' | translate" />
+            <input
+              id="password"
+              type="password"
+              formControlName="password"
+              class="input-auth"
+              autocomplete="current-password"
+              [placeholder]="'Mot de passe' | translate"
+            />
           </div>
           <button type="submit" class="btn-auth-submit" [disabled]="loading">
             @if (loading) {
               <span class="spinner"></span>
             }
-            <span [class.hidden]="loading">{{ 'SIGN_IN' | translate }}</span>
+            <span [class.hidden]="loading">{{ 'Se connecter' | translate }}</span>
           </button>
         </form>
 
-        <p class="auth-footer text-muted small">
-          {{ 'FORM LOGIN FOOTER ADMIN ONLY' | translate }}
+        <p class="auth-footer text-muted small mb-1">
+          {{ 'Connexion pour l’administrateur uniquement' | translate }}
         </p>
       </div>
     </div>

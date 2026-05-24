@@ -3,6 +3,429 @@
   --stat-shadow: 0 10px 30px rgba(2, 6, 23, 0.08);
 }
 
+/* Bandeau mobile — rôle infirmier (image7) */
+.dash-nurse-banner {
+  position: relative;
+  border: 1px solid var(--border);
+}
+
+.dash-nurse-banner__img {
+  width: 100%;
+  height: clamp(96px, 30vw, 168px);
+  object-fit: cover;
+  object-position: center 38%;
+  display: block;
+}
+
+/* Tuiles photo — accès rapide infirmier (image8, image9, image10) — < lg uniquement */
+.dash-nurse-quick__heading {
+  margin: 0 0 0.65rem;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.dash-nurse-quick__card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  border-radius: 16px;
+  overflow: hidden;
+  text-decoration: none;
+  color: inherit;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow: 0 8px 22px rgba(15, 23, 42, 0.07);
+  transition: transform 0.22s ease, box-shadow 0.22s ease;
+
+  &:active {
+    transform: scale(0.98);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+
+  @media (hover: hover) {
+    &:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 14px 32px rgba(15, 23, 42, 0.12);
+    }
+  }
+}
+
+.dash-nurse-quick__media {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  background: linear-gradient(160deg, #e0f2fe 0%, #ede9fe 100%);
+  overflow: hidden;
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center center;
+    display: block;
+  }
+}
+
+.dash-nurse-quick__label {
+  display: block;
+  padding: 0.5rem 0.4rem 0.65rem;
+  font-size: clamp(0.68rem, 2.8vw, 0.82rem);
+  font-weight: 800;
+  line-height: 1.25;
+  text-align: center;
+  color: var(--text);
+}
+
+html.dark-mode .dash-nurse-quick__card {
+  background: rgba(30, 41, 59, 0.85);
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+html.dark-mode .dash-nurse-quick__media {
+  background: linear-gradient(160deg, #1e3a5f 0%, #312e81 100%);
+}
+
+html.dark-mode .dash-nurse-banner {
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+/* Bandeau principal (photo pleine largeur + lisibilité) */
+.dashboard-hero {
+  position: relative;
+  border-radius: clamp(18px, 2vw, 26px);
+  overflow: hidden;
+  margin-bottom: 1.5rem;
+  min-height: clamp(200px, 28vw, 280px);
+  box-shadow: 0 22px 50px rgba(15, 23, 42, 0.12);
+}
+
+.dashboard-hero--photo {
+  min-height: clamp(220px, 38vw, 380px);
+}
+
+.dashboard-hero__media {
+  position: absolute;
+  inset: 0;
+  img,
+  .dashboard-hero__photo {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 32%;
+    display: block;
+    transform: scale(1.02);
+  }
+}
+
+@media (max-width: 767.98px) {
+  .dashboard-hero--photo {
+    min-height: clamp(200px, 42vw, 260px);
+  }
+  .dashboard-hero__media img,
+  .dashboard-hero__media .dashboard-hero__photo {
+    object-position: center 22%;
+  }
+}
+
+.dashboard-hero__dots {
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.1) 1px, transparent 1px);
+  background-size: 18px 18px;
+  opacity: 0.32;
+  pointer-events: none;
+}
+
+.dashboard-hero__shade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    115deg,
+    rgba(15, 23, 42, 0.82) 0%,
+    rgba(15, 23, 42, 0.45) 38%,
+    rgba(15, 23, 42, 0.12) 68%,
+    transparent 92%
+  );
+  pointer-events: none;
+}
+
+.dashboard-hero__inner {
+  position: relative;
+  z-index: 4;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1.25rem;
+  padding: clamp(1.35rem, 3vw, 2.65rem);
+  max-width: 960px;
+}
+
+.dashboard-hero__badge {
+  display: inline-block;
+  margin-bottom: 0.6rem;
+  padding: 0.32rem 0.82rem;
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  border-radius: 999px;
+  background: rgba(251, 191, 36, 0.96);
+  color: #78350f;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+}
+
+.dashboard-hero__title {
+  margin: 0 0 0.35rem;
+  font-size: clamp(1.7rem, 4vw, 2.35rem);
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  color: #fff;
+  text-shadow: 0 2px 24px rgba(0, 0, 0, 0.28);
+}
+
+.dashboard-hero__welcome {
+  margin: 0;
+  font-size: 1.04rem;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.93);
+}
+
+.dashboard-hero__tagline {
+  margin: 0.45rem 0 0;
+  font-size: 0.9rem;
+  max-width: 36rem;
+  line-height: 1.48;
+  color: rgba(255, 255, 255, 0.76);
+}
+
+.dashboard-hero__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  align-items: center;
+}
+
+@media (max-width: 767.98px) {
+  .dashboard-hero__inner {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .dashboard-hero__actions {
+    width: 100%;
+    flex-direction: column;
+    align-items: stretch;
+
+    .btn {
+      width: 100%;
+      justify-content: center;
+      min-height: 44px;
+    }
+  }
+}
+
+.dash-widget__shell {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.25rem 0.75rem;
+  align-items: end;
+}
+
+.dash-widget__main {
+  min-width: 0;
+}
+
+.dash-widget__figure {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  img {
+    width: clamp(62px, 17vw, 100px);
+    height: auto;
+    object-fit: contain;
+    display: block;
+    filter: drop-shadow(0 10px 28px rgba(15, 23, 42, 0.13));
+    opacity: 0.94;
+  }
+}
+
+.dash-widget__figure--photo img {
+  width: clamp(72px, 20vw, 112px);
+  height: clamp(72px, 20vw, 112px);
+  object-fit: cover;
+  object-position: center top;
+  border-radius: 20px;
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.14);
+  border: 2px solid rgba(255, 255, 255, 0.75);
+  transition: transform 0.35s var(--mh-ease, cubic-bezier(0.4, 0, 0.2, 1));
+}
+
+.dash-widget:hover .dash-widget__figure--photo img {
+  transform: scale(1.04);
+}
+
+html.dark-mode .dash-widget__figure--photo img {
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+/* Sections illustratives (image + texte) */
+.dashboard-showcase__row {
+  display: grid;
+  grid-template-columns: 1fr;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.55);
+  backdrop-filter: blur(12px);
+
+  @media (min-width: 992px) {
+    grid-template-columns: 1fr 1fr;
+    min-height: 280px;
+  }
+}
+
+.dashboard-showcase__row--reverse {
+  @media (min-width: 992px) {
+    .dashboard-showcase__visual {
+      order: 2;
+    }
+    .dashboard-showcase__content {
+      order: 1;
+    }
+  }
+}
+
+.dashboard-showcase__visual {
+  position: relative;
+  min-height: 200px;
+  background: linear-gradient(160deg, #e0f2fe 0%, #ede9fe 100%);
+  isolation: isolate;
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    background: linear-gradient(
+      180deg,
+      rgba(15, 23, 42, 0) 0%,
+      rgba(15, 23, 42, 0.06) 55%,
+      rgba(15, 23, 42, 0.12) 100%
+    );
+  }
+
+  img {
+    width: 100%;
+    height: 100%;
+    min-height: 200px;
+    object-fit: cover;
+    object-position: center center;
+    display: block;
+    position: relative;
+    z-index: 0;
+  }
+
+  @media (min-width: 768px) and (max-width: 991.98px) {
+    min-height: 240px;
+    img {
+      min-height: 240px;
+    }
+  }
+
+  @media (min-width: 992px) {
+    min-height: 100%;
+    img {
+      min-height: 280px;
+      position: absolute;
+      inset: 0;
+    }
+  }
+}
+
+.dashboard-showcase__content {
+  padding: clamp(1.35rem, 3.5vw, 2.75rem);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.65rem;
+
+  &--slate {
+    background: linear-gradient(165deg, #f8fafc 0%, #e2e8f0 55%, #f1f5f9 100%);
+  }
+
+  &--teal {
+    background: linear-gradient(165deg, #ecfdf5 0%, #d1fae5 45%, #f0fdfa 100%);
+  }
+}
+
+.dashboard-showcase__title {
+  margin: 0;
+  font-size: clamp(1.15rem, 2.2vw, 1.45rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--text);
+}
+
+.dashboard-showcase__lead {
+  margin: 0;
+  font-size: 0.95rem;
+  line-height: 1.55;
+  color: var(--text-muted);
+  max-width: 36rem;
+}
+
+.dashboard-showcase__bullets {
+  margin: 0.35rem 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+
+  li {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.65rem;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--text);
+    line-height: 1.45;
+  }
+
+  i {
+    flex-shrink: 0;
+    margin-top: 0.12rem;
+    font-size: 1.05rem;
+    color: var(--primary);
+  }
+}
+
+html.dark-mode .dashboard-showcase__row {
+  background: rgba(30, 41, 59, 0.55);
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+html.dark-mode .dashboard-showcase__content--slate {
+  background: linear-gradient(165deg, rgba(30, 41, 59, 0.95) 0%, rgba(15, 23, 42, 0.98) 100%);
+}
+
+html.dark-mode .dashboard-showcase__content--teal {
+  background: linear-gradient(165deg, rgba(15, 77, 72, 0.35) 0%, rgba(30, 41, 59, 0.92) 100%);
+}
+
+html.dark-mode .dashboard-showcase__visual {
+  background: linear-gradient(160deg, #1e3a5f 0%, #312e81 100%);
+}
+
 .dashboard-header {
   margin-bottom: 1.25rem;
 
@@ -437,4 +860,39 @@ html.dark-mode .card-modern {
   display: flex;
   align-items: center;
   justify-content: center;
+}
+
+/* Mobile staff : cibles tactiles ≥ 48px, barre dispo médecin, cartes infirmier */
+.dash-touch {
+  min-height: 48px;
+  min-width: 48px;
+  padding-inline: 1rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.dash-touch-sm {
+  min-height: 44px;
+  padding-block: 0.5rem;
+}
+
+.dash-touch-flex {
+  flex: 1 1 auto;
+  min-height: 48px;
+}
+
+.doctor-availability-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: stretch;
+}
+
+.nurse-dash-card {
+  border-radius: 16px;
+  border: 1px solid var(--border);
+  background: var(--surface, rgba(255, 255, 255, 0.92));
+  padding: 1rem 1.125rem;
+  min-height: 48px;
 }

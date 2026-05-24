@@ -4,7 +4,6 @@ namespace App\Console\Commands;
 
 use App\Models\User;
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\Hash;
 
 class EnsureAdminUser extends Command
 {
@@ -19,16 +18,17 @@ class EnsureAdminUser extends Command
     {
         $username = (string) $this->option('username');
         $email = (string) $this->option('email');
-        $plain = (string) ($this->option('password') ?: env('CLINOVA_DEFAULT_PASSWORD', 'Clinova@123456'));
+        $plain = (string) ($this->option('password') ?: env('CLINOVA_DEFAULT_PASSWORD', 'password123'));
 
         $user = User::where('username', $username)->orWhere('email', $email)->first();
 
         if (! $user) {
+            // Mot de passe en clair : le modèle User applique le cast « hashed » à l’enregistrement.
             $user = User::create([
                 'name' => 'Admin',
                 'username' => $username,
                 'email' => $email,
-                'password' => Hash::make($plain),
+                'password' => $plain,
                 'role' => 'Admin',
             ]);
 
@@ -45,7 +45,7 @@ class EnsureAdminUser extends Command
         ]);
 
         if (! empty($plain)) {
-            $user->forceFill(['password' => Hash::make($plain)]);
+            $user->forceFill(['password' => $plain]);
         }
 
         $user->save();

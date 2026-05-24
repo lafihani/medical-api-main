@@ -26,8 +26,14 @@ class OperationController extends Controller
             $operations = Operation::where('doctor_id', $user->id)
                 ->with(['patient.user', 'doctor'])
                 ->get();
+        } elseif ($user->isNurse() || $user->isAccountant() || $user->isSecretary()) {
+            // Infirmier / compta / réception : lecture de toutes les interventions (parcours soins / admin).
+            $operations = Operation::with(['patient.user', 'doctor'])
+                ->orderByDesc('operation_date')
+                ->limit(500)
+                ->get();
         } else {
-            // Patient sees their own operations
+            // Patient : ses opérations uniquement
             $patient = Patient::where('user_id', $user->id)->first();
             if ($patient) {
                 $operations = Operation::where('patient_id', $patient->id)
@@ -127,13 +133,16 @@ class OperationController extends Controller
             ], 404);
         }
 
-        // Check permissions
-        if (!$user->isAdmin() &&
-            !$user->isDoctor() &&
-            $operation->patient->user_id !== $user->id) {
+        // Lecture : admin, médecin, infirmier, réception, compta, ou patient concerné
+        if (! $user->isAdmin()
+            && ! $user->isDoctor()
+            && ! $user->isNurse()
+            && ! $user->isSecretary()
+            && ! $user->isAccountant()
+            && $operation->patient->user_id !== $user->id) {
             return response()->json([
                 'success' => false,
-                'message' => 'Unauthorized'
+                'message' => 'Unauthorized',
             ], 403);
         }
 

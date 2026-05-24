@@ -1,6 +1,14 @@
 import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { AbstractControl, FormBuilder, FormsModule, ReactiveFormsModule, ValidationErrors, ValidatorFn, Validators } from '@angular/forms';
+import {
+  AbstractControl,
+  FormBuilder,
+  FormsModule,
+  ReactiveFormsModule,
+  ValidationErrors,
+  ValidatorFn,
+  Validators,
+} from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ApiService } from '../../../core/services/api.service';
 import { AuthService } from '../../../core/services/auth.service';
@@ -35,14 +43,17 @@ export class PatientFormComponent implements OnInit {
 
   form = this.fb.nonNullable.group({
     user_id: [0, [Validators.required, Validators.min(1)]],
+    national_id: ['', [Validators.required, Validators.pattern(/^[A-Za-z0-9]{6,20}$/)]],
     first_name: [''],
     last_name: [''],
     birth_date: ['', [Validators.required]],
     admission_at: [''],
+    appointment_at: [''],
     gender: ['Male', Validators.required],
     phone: [''],
     address: [''],
     chamber_number: [''],
+    current_illness: ['', [Validators.maxLength(4000)]],
   });
 
   operationForm = this.fb.nonNullable.group({
@@ -74,7 +85,6 @@ export class PatientFormComponent implements OnInit {
   newUserForm = this.fb.nonNullable.group(
     {
       name: ['', Validators.required],
-      username: [''],
       email: ['', [Validators.required, Validators.email]],
       password: ['', [patientFormPasswordRules]],
       password_confirmation: [''],
@@ -92,6 +102,7 @@ export class PatientFormComponent implements OnInit {
           const p = r.data;
           this.form.patchValue({
             user_id: p.user_id,
+            national_id: p.national_id ?? '',
             first_name: p.first_name ?? '',
             last_name: p.last_name ?? '',
             birth_date: (p as unknown as { birth_date?: string | null }).birth_date
@@ -100,10 +111,12 @@ export class PatientFormComponent implements OnInit {
             admission_at: (p as unknown as { admission_at?: string | null }).admission_at
               ? String((p as unknown as { admission_at?: string | null }).admission_at).slice(0, 10)
               : '',
+            appointment_at: p.appointment_at ? String(p.appointment_at).slice(0, 10) : '',
             gender: p.gender,
             phone: p.phone ?? '',
             address: p.address ?? '',
             chamber_number: p.chamber_number ?? '',
+            current_illness: p.current_illness ?? '',
           });
           if (this.canScheduleOperationOnPatientForm()) {
             const ops = p.operations ?? [];
@@ -123,6 +136,10 @@ export class PatientFormComponent implements OnInit {
             this.operationForm.reset({ doctor_id: 0, operation_type: '', operation_date: '', operation_notes: '' });
           }
           this.selectedDoctorId = (p as unknown as { assigned_doctor_id?: number | null }).assigned_doctor_id ?? null;
+          const nin = this.form.get('national_id');
+          nin?.clearValidators();
+          nin?.setValidators([nationalIdOptionalForEdit()]);
+          nin?.updateValueAndValidity({ emitEvent: false });
         },
         error: () => (this.error = 'Patient non trouvé'),
       });
@@ -192,20 +209,31 @@ export class PatientFormComponent implements OnInit {
 
   getPatientPayload(): Partial<Patient> {
     const f = this.form.getRawValue();
+    const nid = f.national_id?.replace(/[^A-Za-z0-9]/g, '').toUpperCase() ?? '';
     return {
       user_id: f.user_id,
+      ...(nid ? { national_id: nid } : {}),
       first_name: f.first_name || undefined,
       last_name: f.last_name || undefined,
       birth_date: f.birth_date || undefined,
       admission_at: f.admission_at || undefined,
+      appointment_at: f.appointment_at || undefined,
       gender: f.gender,
       phone: f.phone || undefined,
       address: f.address || undefined,
       chamber_number: f.chamber_number?.trim() || undefined,
+      current_illness: f.current_illness?.trim() || undefined,
     };
   }
 
   submit(): void {
+    const ninCtrl = this.form.get('national_id');
+    if (ninCtrl) {
+      const stripped = String(ninCtrl.value ?? '')
+        .replace(/[^A-Za-z0-9]/g, '')
+        .toUpperCase();
+      ninCtrl.setValue(stripped, { emitEvent: false });
+    }
     if (this.form.invalid || this.loading) return;
     this.error = '';
     this.loading = true;
@@ -240,7 +268,7 @@ export class PatientFormComponent implements OnInit {
         }
         this.newUserForm.markAllAsTouched();
         if (this.newUserForm.invalid) {
-          this.error = 'Vérifiez les champs du compte mobile (identifiant, e-mail, mot de passe).';
+          this.error = 'Vérifiez les champs du compte mobile (e-mail, mot de passe).';
           this.loading = false;
           return;
         }
@@ -269,14 +297,12 @@ export class PatientFormComponent implements OnInit {
     if (this.creationMode === 'new') {
       delete out['user_id'];
       const nu = this.newUserForm.getRawValue();
-      const username = nu.username?.trim();
       const password = nu.password ?? '';
       const passwordConfirmation = nu.password_confirmation ?? '';
 
       out['new_user'] = {
         name: nu.name.trim(),
         email: nu.email.trim(),
-        ...(username ? { username } : {}),
         ...(password ? { password } : {}),
         ...(passwordConfirmation ? { password_confirmation: passwordConfirmation } : {}),
       };
@@ -299,7 +325,7 @@ export class PatientFormComponent implements OnInit {
   private upsertOperation(
     patientId: number,
     op: { doctor_id: number; operation_type: string; operation_date: string; operation_notes: string },
-    seg: 'admin' | 'doctor' | 'nurse' | 'secretary' | 'lab' | 'accountant'
+    seg: 'admin' | 'doctor' | 'nurse' | 'secretary' | 'lab' | 'accountant' | 'patient'
   ): void {
     const doctorId =
       this.auth.isDoctor() ? (this.auth.user()?.id ?? 0) : Number(op.doctor_id ?? 0);
@@ -361,3 +387,13 @@ const patientFormPasswordsMatch: ValidatorFn = (group: AbstractControl): Validat
   }
   return null;
 };
+
+/** En édition, CIN facultatif pour les dossiers anciens ; s’il est saisi il doit être valide. */
+function nationalIdOptionalForEdit(): ValidatorFn {
+  return (ctrl: AbstractControl): ValidationErrors | null => {
+    const v = (ctrl.value ?? '').toString().replace(/[^A-Za-z0-9]/g, '');
+    if (!v) return null;
+    if (v.length >= 6 && v.length <= 20) return null;
+    return { nationalIdPattern: true };
+  };
+}

@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../theme/app_theme.dart';
+import '../widgets/clinova_mobile_bottom_nav.dart';
+import '../widgets/clinova_ui.dart';
+import '../config/app_assets.dart';
 import '../services/api_service.dart';
 import 'login_screen.dart';
 import 'patients_list_screen.dart';
@@ -16,6 +19,25 @@ class NurseHomeScreen extends StatefulWidget {
 
 class _NurseHomeScreenState extends State<NurseHomeScreen> {
   int _currentIndex = 0;
+  int _staffHomeRefreshNonce = 0;
+
+  static const List<ClinovaMobileNavItem> _navItems = [
+    ClinovaMobileNavItem(
+      label: 'Patients',
+      icon: Icons.people_outline_rounded,
+      iconSelected: Icons.people_rounded,
+    ),
+    ClinovaMobileNavItem(
+      label: 'Notifications',
+      icon: Icons.notifications_none_rounded,
+      iconSelected: Icons.notifications_rounded,
+    ),
+    ClinovaMobileNavItem(
+      label: 'Profil',
+      icon: Icons.person_outline_rounded,
+      iconSelected: Icons.person_rounded,
+    ),
+  ];
 
   Future<void> _logout() async {
     await ApiService.logout();
@@ -24,6 +46,10 @@ class _NurseHomeScreenState extends State<NurseHomeScreen> {
       MaterialPageRoute(builder: (_) => const LoginScreen()),
       (_) => false,
     );
+  }
+
+  void _refreshActiveTab() {
+    setState(() => _staffHomeRefreshNonce++);
   }
 
   @override
@@ -41,7 +67,7 @@ class _NurseHomeScreenState extends State<NurseHomeScreen> {
               children: [
                 Container(
                   width: double.infinity,
-                  padding: const EdgeInsets.fromLTRB(20, 14, 12, 18),
+                  padding: const EdgeInsets.fromLTRB(16, 14, 12, 16),
                   decoration: BoxDecoration(
                     gradient: AppTheme.heroGradient,
                     boxShadow: [
@@ -52,45 +78,68 @@ class _NurseHomeScreenState extends State<NurseHomeScreen> {
                       ),
                     ],
                   ),
-                  child: Row(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Container(
-                        padding: const EdgeInsets.all(11),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.22),
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(color: Colors.white.withValues(alpha: 0.25)),
-                        ),
-                        child: const Icon(Icons.local_hospital_rounded, color: Colors.white, size: 28),
-                      ),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Clinova',
-                              style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                                    fontWeight: FontWeight.w800,
-                                    color: Colors.white,
-                                    letterSpacing: -0.5,
-                                  ),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(11),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.22),
+                              borderRadius: BorderRadius.circular(16),
+                              border: Border.all(color: Colors.white.withValues(alpha: 0.25)),
                             ),
-                            const SizedBox(height: 2),
-                            Text(
-                              'Espace Infirmier(ère) (mobile)',
-                              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                                    color: Colors.white.withValues(alpha: 0.92),
-                                    fontWeight: FontWeight.w500,
-                                  ),
+                            child: const Icon(Icons.local_hospital_rounded, color: Colors.white, size: 28),
+                          ),
+                          const SizedBox(width: 14),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  'Clinova',
+                                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                                        fontWeight: FontWeight.w800,
+                                        color: Colors.white,
+                                        letterSpacing: -0.5,
+                                      ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  'Espace Infirmier(ère) (mobile)',
+                                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                        color: Colors.white.withValues(alpha: 0.92),
+                                        fontWeight: FontWeight.w500,
+                                      ),
+                                ),
+                              ],
                             ),
-                          ],
-                        ),
+                          ),
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              IconButton(
+                                icon: const Icon(Icons.refresh_rounded, color: Colors.white, size: 26),
+                                tooltip: 'Actualiser',
+                                onPressed: _refreshActiveTab,
+                              ),
+                              IconButton(
+                                icon: const Icon(Icons.logout_rounded, color: Colors.white, size: 26),
+                                tooltip: 'Déconnexion',
+                                onPressed: _logout,
+                              ),
+                            ],
+                          ),
+                        ],
                       ),
-                      IconButton(
-                        icon: const Icon(Icons.logout_rounded, color: Colors.white, size: 26),
-                        tooltip: 'Déconnexion',
-                        onPressed: _logout,
+                      const SizedBox(height: 12),
+                      const ClinovaIllustrationBanner(
+                        assetPath: AppAssets.bannerNurse,
+                        height: 88,
+                        semanticLabel: 'Espace infirmier',
                       ),
                     ],
                   ),
@@ -98,10 +147,20 @@ class _NurseHomeScreenState extends State<NurseHomeScreen> {
                 Expanded(
                   child: IndexedStack(
                     index: _currentIndex,
-                    children: const [
-                      PatientsListScreen(),
-                      DoctorNotificationsTab(), // même écran, audience nurse côté API
-                      ProfileTab(),
+                    children: [
+                      PatientsListScreen(
+                        embedInStaffHome: true,
+                        staffTabActive: _currentIndex == 0,
+                        staffHomeRefreshNonce: _staffHomeRefreshNonce,
+                      ),
+                      DoctorNotificationsTab(
+                        staffTabActive: _currentIndex == 1,
+                        staffHomeRefreshNonce: _staffHomeRefreshNonce,
+                      ), // même écran, audience nurse côté API
+                      ProfileTab(
+                        staffTabActive: _currentIndex == 2,
+                        staffHomeRefreshNonce: _staffHomeRefreshNonce,
+                      ),
                     ],
                   ),
                 ),
@@ -109,15 +168,10 @@ class _NurseHomeScreenState extends State<NurseHomeScreen> {
             ),
           ),
         ),
-        bottomNavigationBar: NavigationBar(
-          selectedIndex: _currentIndex,
-          onDestinationSelected: (i) => setState(() => _currentIndex = i),
-          indicatorColor: AppTheme.primaryLight.withValues(alpha: 0.85),
-          destinations: const [
-            NavigationDestination(icon: Icon(Icons.people_outline_rounded), selectedIcon: Icon(Icons.people_rounded), label: 'Patients'),
-            NavigationDestination(icon: Icon(Icons.notifications_none_rounded), selectedIcon: Icon(Icons.notifications_rounded), label: 'Notifications'),
-            NavigationDestination(icon: Icon(Icons.person_outline_rounded), selectedIcon: Icon(Icons.person_rounded), label: 'Profil'),
-          ],
+        bottomNavigationBar: ClinovaMobileBottomNav(
+          currentIndex: _currentIndex,
+          onSelect: (i) => setState(() => _currentIndex = i),
+          items: _navItems,
         ),
       ),
     );

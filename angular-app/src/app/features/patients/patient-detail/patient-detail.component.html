@@ -1,42 +1,71 @@
-<div class="container-fluid patient-detail-page">
+<div class="container-fluid patient-detail-page staff-view-page mh-page px-2 px-md-3 pb-4">
   @if (loading) {
-    <div class="text-center py-5">
-      <div class="spinner-border text-primary" role="status"></div>
-      <p class="mt-2 text-muted">Chargement...</p>
+    <div class="mh-state mh-state--loading py-5" role="status">
+      <div class="spinner-border text-primary" aria-hidden="true"></div>
+      <p class="mh-state__title mb-0">{{ 'Chargement du dossier patient...' | translate }}</p>
     </div>
   } @else if (error || !patient) {
-    <div class="alert alert-danger">{{ error || 'Patient non trouvé' }}</div>
-    <a [routerLink]="['/', portal.seg(), 'patients']" class="btn btn-outline-primary">Retour à la liste</a>
+    <div class="mh-state mh-state--error mh-card p-4 mb-3">
+      <div class="mh-state__icon" aria-hidden="true"><i class="bi bi-person-x"></i></div>
+      <p class="mh-state__title">{{ error ? ('Erreur de chargement' | translate) : ('Dossier patient introuvable' | translate) }}</p>
+      <p class="mh-state__hint">{{ error || ('Vérifiez le lien ou retournez à la liste.' | translate) }}</p>
+      <a [routerLink]="['/', portal.seg(), 'patients']" class="btn btn-primary rounded-pill min-touch">{{ 'Retour à la liste' | translate }}</a>
+    </div>
   } @else {
     <div class="detail-head">
       <div class="detail-head-left">
-        <a [routerLink]="['/', portal.seg(), 'patients']" class="btn btn-sm btn-outline-secondary">
-          <i class="bi bi-arrow-left me-2"></i>Liste des patients
+        <a [routerLink]="['/', portal.seg(), 'patients']" class="btn btn-sm btn-outline-secondary rounded-pill">
+          <i class="bi bi-arrow-left me-2"></i>{{ 'Retour à la liste' | translate }}
         </a>
       </div>
-      <div class="detail-head-right">
+      <div class="detail-head-right d-none d-lg-flex flex-wrap gap-2">
         @if (showSuivi()) {
-          <a [routerLink]="['/', portal.seg(), 'patients', patient.id, 'suivi']" class="btn btn-sm btn-primary">
-            <i class="bi bi-activity me-2"></i>Suivi
+          <a [routerLink]="['/', portal.seg(), 'patients', patient.id, 'suivi']" class="btn btn-sm btn-primary rounded-pill">
+            <i class="bi bi-activity me-2"></i>{{ 'Suivi plaie' | translate }}
           </a>
         }
         @if (canEditCoords()) {
-          <a [routerLink]="['/', portal.seg(), 'patients', patient.id, 'edit']" class="btn btn-sm btn-outline-primary">
-            <i class="bi bi-pencil-square me-2"></i>Coordonnées
+          <a [routerLink]="['/', portal.seg(), 'patients', patient.id, 'edit']" class="btn btn-sm btn-outline-primary rounded-pill">
+            <i class="bi bi-pencil-square me-2"></i>{{ 'Coordonnées' | translate }}
           </a>
         }
         @if (showMessage()) {
-          <a [routerLink]="['/', portal.seg(), 'messages']" [queryParams]="{ with: patient.user_id }" class="btn btn-sm btn-outline-secondary">
-            <i class="bi bi-chat-dots me-2"></i>Message
+          <a [routerLink]="['/', portal.seg(), 'messages']" [queryParams]="{ with: patient.user_id }" class="btn btn-sm btn-outline-secondary rounded-pill">
+            <i class="bi bi-chat-dots me-2"></i>{{ 'Message' | translate }}
           </a>
         }
         @if (isLab()) {
-          <a [routerLink]="['/', portal.seg(), 'documents', 'new']" [queryParams]="{ patientId: patient.id }" class="btn btn-sm btn-success">
-            <i class="bi bi-file-earmark-arrow-up me-2"></i>PDF
+          <a [routerLink]="['/', portal.seg(), 'documents', 'new']" [queryParams]="{ patientId: patient.id }" class="btn btn-sm btn-success rounded-pill">
+            <i class="bi bi-file-earmark-arrow-up me-2"></i>{{ 'Envoyer PDF' | translate }}
           </a>
         }
       </div>
     </div>
+
+    <app-clin-page-head [title]="patientHeadTitle()" [subtitle]="patientHeadSubtitle()" icon="bi-heart-pulse-fill" />
+
+    <nav class="staff-mobile-quick staff-mobile-quick--detail d-lg-none" aria-label="Actions rapides">
+      @if (showSuivi()) {
+        <a [routerLink]="['/', portal.seg(), 'patients', patient.id, 'suivi']" class="btn btn-primary rounded-pill flex-grow-1 min-touch">
+          <i class="bi bi-activity me-1"></i>{{ 'Suivi plaie' | translate }}
+        </a>
+      }
+      @if (canEditCoords()) {
+        <a [routerLink]="['/', portal.seg(), 'patients', patient.id, 'edit']" class="btn btn-outline-primary rounded-pill flex-grow-1 min-touch">
+          <i class="bi bi-pencil-square me-1"></i>{{ 'Coordonnées' | translate }}
+        </a>
+      }
+      @if (showMessage()) {
+        <a [routerLink]="['/', portal.seg(), 'messages']" [queryParams]="{ with: patient.user_id }" class="btn btn-outline-secondary rounded-pill flex-grow-1 min-touch">
+          <i class="bi bi-chat-dots me-1"></i>{{ 'Message' | translate }}
+        </a>
+      }
+      @if (isLab()) {
+        <a [routerLink]="['/', portal.seg(), 'documents', 'new']" [queryParams]="{ patientId: patient.id }" class="btn btn-success rounded-pill flex-grow-1 min-touch">
+          <i class="bi bi-file-earmark-arrow-up me-1"></i>{{ 'Envoyer PDF' | translate }}
+        </a>
+      }
+    </nav>
 
     <div class="row g-3">
       <div class="col-12 col-xl-4">
@@ -53,19 +82,19 @@
                 }
               </div>
               <div class="identity-main">
-                <h1 class="identity-name">
-                  @if (patient.first_name || patient.last_name) {
-                    {{ patient.first_name }} {{ patient.last_name }}
-                  } @else {
-                    {{ patient.user?.name ?? 'Patient #' + patient.id }}
-                  }
-                </h1>
-                <div class="identity-meta">
+                <span class="visually-hidden">{{ patientHeadTitle() }}</span>
+                <div class="identity-meta identity-meta--prominent">
                   <span>#{{ patient.id }}</span>
                   <span>•</span>
-                  <span>{{ patient.age }} ans</span>
+                  <span>{{ patient.age }} {{ 'ans' | translate }}</span>
                   <span>•</span>
-                  <span>{{ patient.gender === 'Male' ? 'Homme' : (patient.gender === 'Female' ? 'Femme' : 'Autre') }}</span>
+                  <span>{{
+                    patient.gender === 'Male'
+                      ? ('Homme' | translate)
+                      : patient.gender === 'Female'
+                        ? ('Femme' | translate)
+                        : ('Autre' | translate)
+                  }}</span>
                 </div>
               </div>
             </div>
@@ -97,50 +126,66 @@
               <h2 class="card-title-modern"><i class="bi bi-journal-medical me-2"></i>Dossier médical</h2>
             </div>
             <div class="card-body">
-              @if (patient.medical_history) {
-                <div class="field">
-                  <div class="label">Antécédents</div>
-                  <div class="value">{{ patient.medical_history }}</div>
-                </div>
-              }
-              @if (patient.diagnosis) {
-                <div class="field">
-                  <div class="label">Diagnostic</div>
-                  <div class="value">{{ patient.diagnosis }}</div>
-                </div>
-              }
-              @if (patient.current_illness) {
-                <div class="field">
-                  <div class="label">Maladie actuelle</div>
-                  <div class="value">{{ patient.current_illness }}</div>
-                </div>
+              @if (hasDxSection(patient)) {
+                <section class="staff-med-section mb-4">
+                  <h3 class="staff-med-section__title">{{ 'Diagnostic' | translate }}</h3>
+                  @if (patient.diagnosis) {
+                    <div class="field">
+                      <div class="label">Diagnostic</div>
+                      <div class="value">{{ patient.diagnosis ?? '—' }}</div>
+                    </div>
+                  }
+                  @if (patient.current_illness) {
+                    <div class="field">
+                      <div class="label">Maladie actuelle</div>
+                      <div class="value">{{ patient.current_illness }}</div>
+                    </div>
+                  }
+                  @if (patient.doctor_observations) {
+                    <div class="field">
+                      <div class="label">Observations médicales</div>
+                      <div class="value">{{ patient.doctor_observations ?? '—' }}</div>
+                    </div>
+                  }
+                </section>
               }
               @if (patient.prescribed_treatment) {
-                <div class="field">
-                  <div class="label">Traitement prescrit</div>
-                  <div class="value">{{ patient.prescribed_treatment }}</div>
-                </div>
+                <section class="staff-med-section mb-4">
+                  <h3 class="staff-med-section__title">{{ 'Traitement prescrit' | translate }}</h3>
+                  <div class="field">
+                    <div class="label">Traitement prescrit</div>
+                    <div class="value">{{ patient.prescribed_treatment ?? '—' }}</div>
+                  </div>
+                </section>
               }
-              @if (patient.doctor_observations) {
-                <div class="field">
-                  <div class="label">Observations médicales</div>
-                  <div class="value">{{ patient.doctor_observations }}</div>
-                </div>
+              @if (hasHistorySection(patient)) {
+                <section class="staff-med-section mb-0">
+                  <h3 class="staff-med-section__title">{{ 'Antécédents' | translate }}</h3>
+                  @if (patient.medical_history) {
+                    <div class="field">
+                      <div class="label">Antécédents</div>
+                      <div class="value">{{ patient.medical_history ?? '—' }}</div>
+                    </div>
+                  }
+                  @if (patient.pre_op_report) {
+                    <div class="field">
+                      <div class="label">Pré‑op</div>
+                      <div class="value">{{ patient.pre_op_report }}</div>
+                    </div>
+                  }
+                  @if (patient.post_op_report) {
+                    <div class="field">
+                      <div class="label">Post‑op</div>
+                      <div class="value">{{ patient.post_op_report }}</div>
+                    </div>
+                  }
+                </section>
               }
-              @if (patient.pre_op_report) {
-                <div class="field">
-                  <div class="label">Pré‑op</div>
-                  <div class="value">{{ patient.pre_op_report }}</div>
+              @if (!hasAnyMedicalInfo(patient)) {
+                <div class="mh-state mh-state--empty border-0 py-4">
+                  <div class="mh-state__icon" aria-hidden="true"><i class="bi bi-journal-x"></i></div>
+                  <p class="mh-state__hint mb-0">{{ 'Aucune information médicale renseignée pour le moment.' | translate }}</p>
                 </div>
-              }
-              @if (patient.post_op_report) {
-                <div class="field">
-                  <div class="label">Post‑op</div>
-                  <div class="value">{{ patient.post_op_report }}</div>
-                </div>
-              }
-              @if (!patient.medical_history && !patient.diagnosis && !patient.current_illness && !patient.prescribed_treatment && !patient.doctor_observations && !patient.pre_op_report && !patient.post_op_report) {
-                <div class="text-muted small">Aucune information médicale renseignée.</div>
               }
             </div>
           </div>
@@ -148,7 +193,6 @@
       </div>
 
       <div class="col-12 col-xl-8">
-
         <!-- Bilan automatique (actes facturables) -->
         @if (!isLab() && patient) {
           <div class="card card-modern mb-3">

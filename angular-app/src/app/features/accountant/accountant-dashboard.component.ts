@@ -57,12 +57,12 @@ export class AccountantDashboardComponent implements OnInit {
         if (r.success && r.data) {
           this.stats = { entrants: r.data.entrants, sortants: r.data.sortants };
         } else {
-          this.statsError = this.translate.instant('ACCOUNTANT.ERR_STATS');
+          this.statsError = this.translate.instant('Erreur de chargement');
         }
       },
       error: () => {
         this.statsLoading = false;
-        this.statsError = this.translate.instant('ACCOUNTANT.ERR_NETWORK');
+        this.statsError = this.translate.instant('Erreur réseau. Vérifiez la connexion et l’API.');
       },
     });
     this.loadFinancial();
@@ -79,12 +79,12 @@ export class AccountantDashboardComponent implements OnInit {
         if (r.success && r.data) {
           this.financial = r.data;
         } else {
-          this.financialError = this.translate.instant('ACCOUNTANT.ERR_FIN');
+          this.financialError = this.translate.instant('Erreur de chargement');
         }
       },
       error: () => {
         this.financialLoading = false;
-        this.financialError = this.translate.instant('ACCOUNTANT.ERR_NETWORK');
+        this.financialError = this.translate.instant('Erreur réseau. Vérifiez la connexion et l’API.');
       },
     });
   }
@@ -98,12 +98,12 @@ export class AccountantDashboardComponent implements OnInit {
         if (r.success && r.data) {
           this.queueRows = r.data;
         } else {
-          this.queueError = this.translate.instant('ACCOUNTANT.ERR_QUEUE');
+          this.queueError = this.translate.instant('Erreur de chargement');
         }
       },
       error: () => {
         this.queueLoading = false;
-        this.queueError = this.translate.instant('ACCOUNTANT.ERR_NETWORK');
+        this.queueError = this.translate.instant('Erreur réseau. Vérifiez la connexion et l’API.');
       },
     });
   }

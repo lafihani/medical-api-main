@@ -14,13 +14,28 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 
 class PatientController extends Controller
 {
     // Champs administratifs (admin + réception). NB: admission_at = "date d’entrée à la clinique".
-    private const ADMIN_FIELDS = ['first_name', 'last_name', 'birth_date', 'age', 'gender', 'phone', 'address', 'chamber_number', 'admission_at'];
+    private const ADMIN_FIELDS = [
+        'first_name',
+        'last_name',
+        'birth_date',
+        'age',
+        'gender',
+        'phone',
+        'address',
+        'chamber_number',
+        'admission_at',
+        'national_id',
+        'appointment_at',
+        /** Motif / maladie saisi à la réception (le médecin peut compléter au suivi). */
+        'current_illness',
+    ];
 
     private const DOCTOR_FIELDS = [
         'medical_history',
@@ -68,7 +83,10 @@ class PatientController extends Controller
                     'room_number',
                     'bed_number',
                     'chamber_number',
+                    'national_id',
+                    'current_illness',
                     'admission_at',
+                    'appointment_at',
                     'discharge_at',
                     'created_at',
                     'updated_at',
@@ -153,6 +171,10 @@ class PatientController extends Controller
             ], 422);
         }
 
+        $request->merge([
+            'national_id' => Patient::normalizeNationalId($request->input('national_id')),
+        ]);
+
         $rules = [
             'user_id' => 'nullable|exists:users,id',
             'first_name' => 'nullable|string|max:255',
@@ -165,20 +187,23 @@ class PatientController extends Controller
             'address' => 'nullable|string',
             'chamber_number' => 'nullable|string|max:50',
             'admission_at' => 'nullable|date',
+            'appointment_at' => 'nullable|date',
+            'current_illness' => 'nullable|string|max:4000',
+            'national_id' => ['required', 'string', 'regex:/^[A-Z0-9]{6,20}$/', Rule::unique('patients', 'national_id')],
         ];
 
         if ($hasNewUser) {
             $rules['new_user'] = 'required|array';
             $rules['new_user.name'] = 'required|string|max:255';
             $rules['new_user.email'] = 'required|string|email|max:255|unique:users,email';
-            // Identifiants auto-générés si absents (secrétaire/admin n'a pas à les saisir).
-            $rules['new_user.username'] = 'nullable|string|max:255|unique:users,username';
+            /** Le compte patient utilise le CIN comme identifiant unique (ignorer tout username envoyé). */
             $rules['new_user.password'] = ['nullable', 'string', 'min:8', 'regex:/^(?=.*[a-zA-Z])(?=.*\d).+$/'];
             $rules['new_user.password_confirmation'] = 'nullable|string';
         }
 
         $validator = Validator::make($request->all(), $rules, [
             'new_user.password.regex' => 'Le mot de passe doit contenir au moins une lettre et un chiffre.',
+            'national_id.regex' => 'Le CIN doit comporter entre 6 et 20 lettres ou chiffres (sans séparateurs).',
         ]);
 
         if ($validator->fails()) {
@@ -215,6 +240,29 @@ class PatientController extends Controller
             }
         }
 
+        $nidForUsername = (string) $request->input('national_id');
+        if ($hasNewUser && User::where('username', $nidForUsername)->exists()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Validation error',
+                'errors' => ['national_id' => ['Ce CIN est déjà utilisé comme identifiant de connexion.']],
+            ], 422);
+        }
+
+        if (
+            $hasUserId
+            && User::query()
+                ->where('username', $nidForUsername)
+                ->where('id', '!=', (int) $request->user_id)
+                ->exists()
+        ) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Validation error',
+                'errors' => ['national_id' => ['Ce CIN est déjà utilisé comme identifiant de connexion par un autre compte.']],
+            ], 422);
+        }
+
         $generatedPlainPassword = null;
 
         $patient = DB::transaction(function () use ($request, $hasNewUser, $hasUserId, &$generatedPlainPassword) {
@@ -225,9 +273,7 @@ class PatientController extends Controller
                     ? (string) $request->input('new_user.password')
                     : Str::password(12, true, true, false);
 
-                $username = $request->filled('new_user.username')
-                    ? (string) $request->input('new_user.username')
-                    : $this->generateUniqueUsername((string) $request->input('new_user.name'));
+                $username = (string) $request->input('national_id');
 
                 $u = User::create([
                     'name' => $request->input('new_user.name'),
@@ -250,6 +296,10 @@ class PatientController extends Controller
                 $patient->forceFill([
                     'chamber_number' => self::formatChamberNumber((int) $patient->id),
                 ])->save();
+            }
+
+            if ($hasUserId) {
+                self::syncPatientLoginUsernameFromNational($patient->fresh()->load('user'));
             }
 
             return $patient;
@@ -276,7 +326,7 @@ class PatientController extends Controller
             $phone = $patient->phone !== null ? trim((string) $patient->phone) : '';
             if ($phone !== '') {
                 $smsBody = "Identifiants plateforme de suivi\n"
-                    ."Identifiant: {$patient->user->username}\n"
+                    ."CIN / identifiant: {$patient->user->username}\n"
                     ."Mot de passe: {$generatedPlainPassword}\n"
                     ."Chambre: {$patient->chamber_number}";
 
@@ -306,12 +356,22 @@ class PatientController extends Controller
                 : '—';
             $chamberRaw = $patient->chamber_number !== null ? trim((string) $patient->chamber_number) : '';
             $chamberDisplay = $chamberRaw !== '' ? $chamberRaw : '—';
+            $nid = $patient->national_id !== null ? trim((string) $patient->national_id) : '';
+            $illness = $patient->current_illness !== null ? trim((string) $patient->current_illness) : '';
+            $illnessDisp = $illness !== '' ? $illness : '—';
+            $rdv = $patient->appointment_at !== null
+                ? Carbon::parse($patient->appointment_at)->toDateString()
+                : null;
+            $rdvDisp = $rdv ?? '—';
 
             $body = sprintf(
-                "%s (%s) a enregistré les coordonnées administratives.\n\n· Patient : %s\n· N° dossier : %d\n· Téléphone : %s\n· Chambre : %s\n\nAssignez un médecin et une infirmière depuis la fiche patient (espace admin).",
+                "%s (%s) a enregistré les coordonnées administratives.\n\n· Patient : %s\n· CIN : %s\n· Maladie (accueil) : %s\n· Date RDV : %s\n· N° dossier : %d\n· Téléphone : %s\n· Chambre : %s\n\nAssignez un médecin et une infirmière depuis la fiche patient (espace admin).",
                 $user->name,
                 $user->username,
                 $patientLabel,
+                $nid !== '' ? $nid : '—',
+                $illnessDisp,
+                $rdvDisp,
                 $patient->id,
                 $phoneDisplay,
                 $chamberDisplay
@@ -365,6 +425,38 @@ class PatientController extends Controller
     private static function formatChamberNumber(int $patientId): string
     {
         return 'CH-'.str_pad((string) $patientId, 6, '0', STR_PAD_LEFT);
+    }
+
+    /**
+     * Connexion JWT + expérience mobile : username du compte patient = CIN normalisé du dossier lorsque sans conflit.
+     */
+    private static function syncPatientLoginUsernameFromNational(?Patient $patient): void
+    {
+        if (! $patient) {
+            return;
+        }
+
+        $patient->loadMissing('user');
+
+        $nid = $patient->national_id !== null ? trim((string) $patient->national_id) : '';
+        if ($nid === '') {
+            return;
+        }
+
+        $user = $patient->user;
+        if (! $user || ! $user->isPatient()) {
+            return;
+        }
+
+        if ($user->username === $nid) {
+            return;
+        }
+
+        if (User::query()->where('username', $nid)->whereKeyNot($user->id)->exists()) {
+            return;
+        }
+
+        $user->forceFill(['username' => $nid])->save();
     }
 
     /**
@@ -581,7 +673,7 @@ class PatientController extends Controller
             'assignedDoctor:id,name,username',
             'assignedNurse:id,name,username',
             'operations.doctor',
-            'healthIndicators',
+            'healthIndicators.recordedBy:id,name,username',
             'alerts',
             'reports',
             'labDocuments.uploader',
@@ -615,6 +707,7 @@ class PatientController extends Controller
             && !$user->isDoctor()
             && !$user->isAccountant()
             && !(method_exists($user, 'isNurse') && $user->isNurse())
+            && !(method_exists($user, 'isSecretary') && $user->isSecretary())
             && $patient->user_id !== $user->id
         ) {
             return response()->json([
@@ -628,17 +721,40 @@ class PatientController extends Controller
             $this->ensureQrToken($patient);
         }
 
+        $data = $patient->fresh()->load([
+            'user',
+            'assignedDoctor:id,name,username',
+            'assignedNurse:id,name,username',
+            'operations.doctor',
+            'healthIndicators.recordedBy:id,name,username',
+            'alerts',
+            'reports',
+            'labDocuments.uploader',
+        ]);
+
+        if ($user->isSecretary()) {
+            $data->makeHidden([
+                'medical_history',
+                'diagnosis',
+                'prescribed_treatment',
+                'doctor_observations',
+                'pre_op_report',
+                'post_op_report',
+                'billing_notes',
+                'billing_total_due',
+                'billing_breakdown',
+                'qr_public_token',
+            ]);
+            $data->setRelation('healthIndicators', collect());
+            $data->setRelation('alerts', collect());
+            $data->setRelation('reports', collect());
+            $data->setRelation('labDocuments', collect());
+            $data->setRelation('operations', collect());
+        }
+
         return response()->json([
             'success' => true,
-            'data' => $patient->fresh()->load([
-                'user',
-                'assignedDoctor:id,name,username',
-                'operations.doctor',
-                'healthIndicators',
-                'alerts',
-                'reports',
-                'labDocuments.uploader',
-            ]),
+            'data' => $data,
         ]);
     }
 
@@ -669,6 +785,12 @@ class PatientController extends Controller
         }
 
         if ($user->isAdmin() || $user->isSecretary()) {
+            if ($request->filled('national_id')) {
+                $request->merge([
+                    'national_id' => Patient::normalizeNationalId($request->input('national_id')),
+                ]);
+            }
+
             $validator = Validator::make($request->all(), [
                 'first_name' => 'nullable|string|max:255',
                 'last_name' => 'nullable|string|max:255',
@@ -681,12 +803,23 @@ class PatientController extends Controller
                 'bed_number' => 'nullable|string|max:50',
                 'chamber_number' => 'nullable|string|max:50',
                 'admission_at' => 'nullable|date',
+                'appointment_at' => 'nullable|date',
+                'current_illness' => 'nullable|string|max:4000',
+                'national_id' => [
+                    'sometimes',
+                    'nullable',
+                    'string',
+                    'regex:/^[A-Z0-9]{6,20}$/',
+                    Rule::unique('patients', 'national_id')->ignore((int) $patient->id),
+                ],
                 'discharge_at' => 'nullable|date',
                 'billing_notes' => 'nullable|string',
                 'billing_total_due' => 'nullable|numeric|min:0',
                 'billing_breakdown' => 'nullable|array',
                 'billing_breakdown.*.label' => 'nullable|string|max:255',
                 'billing_breakdown.*.amount' => 'nullable|numeric|min:0',
+            ], [
+                'national_id.regex' => 'Le CIN doit comporter entre 6 et 20 lettres ou chiffres (sans séparateurs).',
             ]);
 
             if ($validator->fails()) {
@@ -703,13 +836,17 @@ class PatientController extends Controller
                 $request->merge(['age' => $computedAge]);
             }
 
-            $allowed = array_merge(self::ADMIN_FIELDS, ['room_number', 'bed_number', 'chamber_number', 'admission_at', 'discharge_at']);
+            $allowed = array_merge(self::ADMIN_FIELDS, ['room_number', 'bed_number', 'chamber_number', 'discharge_at']);
             if ($user->isAdmin()) {
                 // Admin seul : champs comptables
                 $allowed = array_merge($allowed, self::BILLING_FIELDS);
             }
 
             $patient->update($request->only($allowed));
+
+            if ($request->has('national_id')) {
+                self::syncPatientLoginUsernameFromNational($patient->fresh()->load('user'));
+            }
 
             $base = [
                 'patient_id' => (int) $patient->id,

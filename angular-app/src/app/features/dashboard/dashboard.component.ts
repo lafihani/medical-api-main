@@ -10,6 +10,7 @@ import { Operation, Patient } from '../../core/models/patient.model';
 import { NotificationItem } from '../../core/models/notification.model';
 import { PatientQrWidgetComponent } from '../patients/patient-qr-widget/patient-qr-widget.component';
 import { NotificationRealtimeService } from '../../core/services/notification-realtime.service';
+import { dashImageUrls, dashImageFallbacks, dashNurseStripUrl, type DashImageKey } from './dashboard-image-assets';
 
 @Component({
   selector: 'app-dashboard',
@@ -19,6 +20,11 @@ import { NotificationRealtimeService } from '../../core/services/notification-re
   styleUrl: './dashboard.component.scss',
 })
 export class DashboardComponent implements OnInit, OnDestroy {
+  /** Photos `src/assets/images/` — voir `dashboard-image-assets.ts` pour les noms de fichiers. */
+  readonly dashImages = dashImageUrls;
+  /** Bandeau mobile infirmier (image7). */
+  readonly dashNurseStrip = dashNurseStripUrl;
+
   private api = inject(ApiService);
   auth = inject(AuthService);
   translate = inject(AppTranslateService);
@@ -270,5 +276,28 @@ export class DashboardComponent implements OnInit, OnDestroy {
 
   paymentPatientName(p: DashboardRecentPayment): string {
     return p.patient?.user?.name ?? (p.patient_id != null ? `#${p.patient_id}` : '—');
+  }
+
+  /** JPG/PNG → variante .webp si présente, sinon SVG de secours (évite image cassée). */
+  onNurseStripError(ev: Event): void {
+    const wrap = (ev.target as HTMLElement | null)?.closest('.dash-nurse-banner');
+    if (wrap) (wrap as HTMLElement).style.display = 'none';
+  }
+
+  onDashImageError(ev: Event, key: DashImageKey): void {
+    const el = ev.target as HTMLImageElement;
+    if (el.dataset['dashImgDone'] === '1') return;
+    const step = Number(el.dataset['dashImgStep'] ?? 0);
+    const primary = dashImageUrls[key];
+    if (step === 0) {
+      const alt = primary.replace(/\.(jpe?g|png)$/i, '.webp');
+      if (alt !== primary) {
+        el.dataset['dashImgStep'] = '1';
+        el.src = alt;
+        return;
+      }
+    }
+    el.dataset['dashImgDone'] = '1';
+    el.src = dashImageFallbacks[key];
   }
 }

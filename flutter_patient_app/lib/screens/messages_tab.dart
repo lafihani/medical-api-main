@@ -1,11 +1,13 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:flutter_gen/gen_l10n/app_localizations.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../services/api_service.dart';
 import '../models/message_model.dart';
 import '../theme/app_theme.dart';
 import '../widgets/clinova_ui.dart';
+import '../config/app_assets.dart';
 
 class MessagesTab extends StatefulWidget {
   final int patientId;
@@ -124,6 +126,7 @@ class _MessagesTabState extends State<MessagesTab> {
 
   @override
   Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context)!;
     return Column(
       children: [
         Expanded(
@@ -134,17 +137,27 @@ class _MessagesTabState extends State<MessagesTab> {
               physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
               children: [
-                const ClinovaPageHeader(
-                  title: 'Messagerie',
-                  subtitle: 'Échangez en toute sécurité avec votre médecin.',
+                ClinovaPageHeader(
+                  title: l.messages,
+                  subtitle: l.moreMessagesDesc,
                   icon: Icons.chat_bubble_rounded,
+                  trailing: ClinovaHeaderThumb(
+                    assetPath: AppAssets.bannerSecondary,
+                    semanticLabel: l.messages,
+                  ),
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 18),
                 if (_loading)
                   const Center(child: Padding(padding: EdgeInsets.all(24), child: CircularProgressIndicator()))
                 else if (_error != null)
                   ClinovaModernCard(
-                    child: Text(_error!, style: TextStyle(color: Colors.red.shade800, fontWeight: FontWeight.w700)),
+                    child: Column(
+                      children: [
+                        Text(_error!, textAlign: TextAlign.center, style: TextStyle(color: Colors.red.shade800, fontWeight: FontWeight.w700)),
+                        const SizedBox(height: 16),
+                        FilledButton(onPressed: _load, child: Text(l.actionRetry)),
+                      ],
+                    ),
                   )
                 else if (_messages.isEmpty)
                   ClinovaModernCard(
@@ -154,6 +167,8 @@ class _MessagesTabState extends State<MessagesTab> {
                           ? 'Aucun message pour l’instant. Vous pouvez écrire à votre médecin ci-dessous.'
                           : 'Aucun message. Dès qu’une opération est enregistrée avec un médecin, vous pourrez échanger ici.',
                       icon: Icons.chat_bubble_outline_rounded,
+                      illustrationAsset: AppAssets.bannerWellness,
+                      showIconBadge: false,
                     ),
                   )
                 else
@@ -170,7 +185,7 @@ class _MessagesTabState extends State<MessagesTab> {
                             gradient: isMe ? AppTheme.heroGradient : null,
                             color: isMe ? null : AppTheme.surface.withValues(alpha: 0.92),
                             border: isMe ? null : Border.all(color: AppTheme.border),
-                            borderRadius: BorderRadius.circular(18),
+                            borderRadius: BorderRadius.circular(20),
                             boxShadow: isMe ? AppTheme.cardShadow : AppTheme.cardShadow,
                           ),
                           child: Column(
@@ -216,17 +231,12 @@ class _MessagesTabState extends State<MessagesTab> {
           ),
         ),
         Container(
-          padding: const EdgeInsets.fromLTRB(8, 10, 8, 8),
+          padding: const EdgeInsets.fromLTRB(10, 12, 10, 10),
           decoration: BoxDecoration(
             color: AppTheme.surface,
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.06),
-                blurRadius: 16,
-                offset: const Offset(0, -4),
-              ),
-            ],
-            border: Border(top: BorderSide(color: AppTheme.border.withValues(alpha: 0.8))),
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
+            boxShadow: AppTheme.cardShadow,
+            border: Border(top: BorderSide(color: AppTheme.border.withValues(alpha: 0.65))),
           ),
           child: SafeArea(
             child: Row(
@@ -259,9 +269,11 @@ class _MessagesTabState extends State<MessagesTab> {
                       TextField(
                         controller: _textController,
                         decoration: InputDecoration(
-                          hintText: 'Écrire un message...',
-                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(24)),
-                          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                          hintText: 'Votre message…',
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(20)),
+                          filled: true,
+                          fillColor: AppTheme.background,
+                          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                         ),
                         maxLines: 1,
                         onSubmitted: (_) => _send(),

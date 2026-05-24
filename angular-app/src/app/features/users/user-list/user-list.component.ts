@@ -1,21 +1,24 @@
-import { Component, inject } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { TranslateModule } from '@ngx-translate/core';
 import { ApiService } from '../../../core/services/api.service';
 import { AuthService } from '../../../core/services/auth.service';
+import { AppTranslateService } from '../../../core/services/translate.service';
 
 @Component({
   selector: 'app-user-list',
   standalone: true,
-  imports: [CommonModule, RouterLink, ReactiveFormsModule],
+  imports: [CommonModule, RouterLink, ReactiveFormsModule, TranslateModule],
   templateUrl: './user-list.component.html',
   styleUrl: './user-list.component.scss',
 })
-export class UserListComponent {
+export class UserListComponent implements OnInit {
   auth = inject(AuthService);
   private api = inject(ApiService);
   private fb = inject(FormBuilder);
+  private tr = inject(AppTranslateService);
 
   form = this.fb.nonNullable.group({
     name: ['', [Validators.required, Validators.minLength(2)]],
@@ -23,19 +26,40 @@ export class UserListComponent {
     email: ['', [Validators.required, Validators.email]],
     password: [''],
     role: ['Patient' as string, Validators.required],
+    specialty: [''],
     send_credentials: [false],
     phone: [''],
   });
 
+  ngOnInit(): void {
+    this.applySpecialtyValidators(this.form.getRawValue().role);
+    this.form.get('role')?.valueChanges.subscribe((role) => this.applySpecialtyValidators(role));
+  }
+
+  private applySpecialtyValidators(role: string): void {
+    const spec = this.form.get('specialty');
+    if (role === 'Doctor') {
+      spec?.setValidators([
+        Validators.required,
+        Validators.minLength(2),
+        Validators.maxLength(191),
+      ]);
+    } else {
+      spec?.clearValidators();
+      spec?.setValue('', { emitEvent: false });
+    }
+    spec?.updateValueAndValidity({ emitEvent: false });
+  }
+
+  /** Valeurs alignées sur `AdminUserController` Laravel : in:Admin,Doctor,Nurse,Secretary,Patient,Laboratory,Accountant */
   roles = [
-    { value: 'Admin', label: 'Administrateur' },
-    { value: 'Doctor', label: 'Médecin' },
-    { value: 'Nurse', label: 'Infirmier(ère)' },
-    { value: 'Secretary', label: 'Réception' },
-    { value: 'Patient', label: 'Patient' },
-    { value: 'Laboratory', label: 'Laboratoire' },
-    { value: 'Accountant', label: 'Comptable' },
-  ];
+    { value: 'Admin', labelKey: 'Administrator' },
+    { value: 'Doctor', labelKey: 'Doctor' },
+    { value: 'Nurse', labelKey: 'Nurse' },
+    { value: 'Secretary', labelKey: 'Secrétaire' },
+    { value: 'Laboratory', labelKey: 'Laboratory' },
+    { value: 'Accountant', labelKey: 'Comptable' },
+  ] as const;
 
   loading = false;
   message = '';
@@ -44,7 +68,10 @@ export class UserListComponent {
 
   submit(): void {
     if (!this.auth.isAdmin()) {
-      this.error = 'Accès refusé. Seul l’administrateur peut créer des comptes.';
+      this.error = this.tr.display(
+        'Accès refusé. Seul l’administrateur peut créer des comptes.',
+        'Accès refusé. Seul l’administrateur peut créer des comptes.'
+      );
       return;
     }
     if (this.form.invalid || this.loading) return;
@@ -59,6 +86,7 @@ export class UserListComponent {
       email: string;
       password?: string;
       role: string;
+      specialty?: string;
       send_credentials?: boolean;
       phone?: string;
     } = {
@@ -72,6 +100,9 @@ export class UserListComponent {
     if (v.password?.trim()) {
       body.password = v.password.trim();
     }
+    if (v.role === 'Doctor') {
+      body.specialty = v.specialty.trim();
+    }
     this.api.adminCreateUser(body).subscribe({
       next: (r) => {
         this.loading = false;
@@ -84,9 +115,11 @@ export class UserListComponent {
             email: '',
             password: '',
             role: 'Patient',
+            specialty: '',
             send_credentials: false,
             phone: '',
           });
+          this.applySpecialtyValidators('Patient');
         } else {
           this.error = r.message ?? 'Erreur';
         }

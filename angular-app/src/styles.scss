@@ -3,29 +3,43 @@
    Thème : Indigo / Violet / Émeraude – Impact visuel maximal
    ═══════════════════════════════════════════════════════════════ */
 
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+@import 'styles/design-tokens';
+@import 'styles/mobile-health';
 
 :root {
   --primary: #0d9488;
   --primary-dark: #0f766e;
   --primary-light: #ccfbf1;
-  --primary-glow: rgba(13, 148, 136, 0.35);
+  --primary-glow: rgba(13, 148, 136, 0.38);
   --accent: #f97316;
   --accent-light: #ffedd5;
   --violet: #6366f1;
+  --violet-soft: #a78bfa;
   --danger: #ef4444;
   --warning: #eab308;
   --surface: #ffffff;
   --background: #f4f7fb;
-  --background-gradient: linear-gradient(145deg, #ecfeff 0%, #f8fafc 40%, #fff7ed 100%);
+  --background-gradient: linear-gradient(
+    150deg,
+    #ecfeff 0%,
+    #eef2ff 38%,
+    #f8fafc 72%,
+    #fffbeb 100%
+  );
+  --mesh-glow:
+    radial-gradient(ellipse 90% 60% at 8% -10%, rgba(13, 148, 136, 0.14) 0%, transparent 55%),
+    radial-gradient(ellipse 70% 50% at 100% 15%, rgba(99, 102, 241, 0.1) 0%, transparent 50%),
+    radial-gradient(ellipse 50% 40% at 85% 100%, rgba(249, 115, 22, 0.07) 0%, transparent 45%);
   --text: #1e293b;
   --text-muted: #64748b;
   --border: #e2e8f0;
   --radius: 16px;
   --radius-sm: 12px;
   --radius-xl: 24px;
-  --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -2px rgba(0, 0, 0, 0.05);
-  --shadow-lg: 0 20px 25px -5px rgba(0, 0, 0, 0.08), 0 8px 10px -6px rgba(0, 0, 0, 0.05);
+  --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.055), 0 2px 4px -2px rgba(0, 0, 0, 0.05);
+  --shadow-lg: 0 20px 25px -5px rgba(0, 0, 0, 0.09), 0 8px 10px -6px rgba(0, 0, 0, 0.06);
+  --shadow-ring: 0 0 0 1px rgba(148, 163, 184, 0.12);
   --shadow-glow: 0 0 40px var(--primary-glow);
   --transition: 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
@@ -37,12 +51,22 @@ html.dark-mode {
   --accent: #fb923c;
   --surface: #1e293b;
   --background: #0f172a;
-  --background-gradient: linear-gradient(145deg, #0c4a6e 0%, #0f172a 45%, #1c1917 100%);
+  --background-gradient: linear-gradient(
+    165deg,
+    #082f49 0%,
+    #0f172a 42%,
+    #1e1b4b 82%,
+    #172554 100%
+  );
+  --mesh-glow:
+    radial-gradient(ellipse 85% 55% at 10% -5%, rgba(45, 212, 191, 0.12) 0%, transparent 52%),
+    radial-gradient(ellipse 65% 45% at 95% 20%, rgba(129, 140, 248, 0.14) 0%, transparent 48%);
   --text: #f1f5f9;
   --text-muted: #94a3b8;
   --border: rgba(255, 255, 255, 0.08);
-  --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3);
-  --shadow-lg: 0 20px 25px -5px rgba(0, 0, 0, 0.4);
+  --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.32);
+  --shadow-lg: 0 22px 40px rgba(0, 0, 0, 0.45);
+  --shadow-ring: 0 0 0 1px rgba(255, 255, 255, 0.06);
 }
 
 /* Harmonisation Bootstrap */
@@ -79,13 +103,25 @@ app-root {
 
 body {
   margin: 0;
-  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: var(--font-sans);
   font-size: 15px;
   line-height: 1.6;
   color: var(--text);
-  background: var(--background-gradient);
+  background-color: var(--background);
+  background-image: var(--mesh-glow), var(--background-gradient);
+  background-attachment: fixed;
   min-height: 100vh;
   -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background: rgba(13, 148, 136, 0.28);
+  color: var(--text);
+}
+
+html.dark-mode ::selection {
+  background: rgba(45, 212, 191, 0.28);
+  color: #f8fafc;
 }
 
 a { color: var(--primary); text-decoration: none; transition: var(--transition); }
@@ -123,12 +159,22 @@ a { color: var(--primary); text-decoration: none; transition: var(--transition);
 .card-modern {
   border-radius: var(--radius-xl);
   border: 1px solid var(--border);
-  box-shadow: var(--shadow);
+  box-shadow: var(--shadow), var(--shadow-ring);
   background: rgba(255, 255, 255, 0.9);
   backdrop-filter: blur(18px);
+  transition: transform var(--transition), box-shadow var(--transition);
+
+  &:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-lg), var(--shadow-ring);
+  }
 }
 html.dark-mode .card-modern {
-  background: rgba(30, 41, 59, 0.7);
+  background: rgba(30, 41, 59, 0.72);
+
+  &:hover {
+    transform: translateY(-2px);
+  }
 }
 
 .empty-state {
@@ -211,8 +257,16 @@ html.dark-mode .card-modern {
   content: '';
   position: absolute;
   inset: 0;
-  background: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.06'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
-  opacity: 0.8;
+  background:
+    radial-gradient(circle at 18% 30%, rgba(255, 255, 255, 0.12) 0%, transparent 45%),
+    radial-gradient(circle at 92% 70%, rgba(99, 102, 241, 0.2) 0%, transparent 42%),
+    url('./assets/brand/clinova-mesh-grid.svg');
+  background-size:
+    auto,
+    auto,
+    160px 160px;
+  opacity: 0.88;
+  mix-blend-mode: soft-light;
 }
 
 .login-hero .display-1, .login-hero .display-5, .login-hero .display-6 {

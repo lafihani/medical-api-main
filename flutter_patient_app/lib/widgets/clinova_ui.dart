@@ -1,6 +1,212 @@
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 
+/// Bannière illustration (accueil, sections) — coins 20px, léger voile bas.
+class ClinovaIllustrationBanner extends StatelessWidget {
+  const ClinovaIllustrationBanner({
+    super.key,
+    required this.assetPath,
+    this.height = 112,
+    this.borderRadius = 20,
+    this.semanticLabel,
+  });
+
+  final String assetPath;
+  final double height;
+  final double borderRadius;
+  final String? semanticLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      label: semanticLabel,
+      image: semanticLabel != null,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(borderRadius),
+        child: SizedBox(
+          height: height,
+          width: double.infinity,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              Image.asset(
+                assetPath,
+                fit: BoxFit.cover,
+                errorBuilder: (_, __, ___) => _fallbackBackground(context),
+              ),
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      Colors.white.withValues(alpha: 0.0),
+                      Colors.black.withValues(alpha: 0.07),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _fallbackBackground(BuildContext context) {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: [
+            AppTheme.primaryLight,
+            AppTheme.violet.withValues(alpha: 0.12),
+          ],
+        ),
+      ),
+      child: Icon(Icons.photo_outlined, size: 40, color: AppTheme.primary.withValues(alpha: 0.5)),
+    );
+  }
+}
+
+/// Vignette illustrative pour la zone [trailing] de [ClinovaPageHeader] (léger, pas de grande bannière).
+class ClinovaHeaderThumb extends StatelessWidget {
+  const ClinovaHeaderThumb({
+    super.key,
+    required this.assetPath,
+    this.size = 58,
+    this.borderRadius = 16,
+    this.semanticLabel,
+  });
+
+  final String assetPath;
+  final double size;
+  final double borderRadius;
+  final String? semanticLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      label: semanticLabel,
+      image: semanticLabel != null,
+      child: Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(borderRadius),
+          border: Border.all(color: AppTheme.border.withValues(alpha: 0.75)),
+          boxShadow: [
+            BoxShadow(
+              color: AppTheme.primary.withValues(alpha: 0.06),
+              blurRadius: 10,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Image.asset(
+          assetPath,
+          fit: BoxFit.cover,
+          errorBuilder: (_, __, ___) => ColoredBox(
+            color: AppTheme.primaryLight,
+            child: Icon(Icons.image_outlined, color: AppTheme.primary.withValues(alpha: 0.45)),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Bandeau d’illustration intégré en haut d’une carte (coins supérieurs alignés sur la carte).
+class ClinovaCardTopMedia extends StatelessWidget {
+  const ClinovaCardTopMedia({
+    super.key,
+    required this.assetPath,
+    this.height = 72,
+    this.topRadius = 20,
+  });
+
+  final String assetPath;
+  final double height;
+  final double topRadius;
+
+  @override
+  Widget build(BuildContext context) {
+    return ClipRRect(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(topRadius)),
+      child: SizedBox(
+        height: height,
+        width: double.infinity,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            Image.asset(
+              assetPath,
+              fit: BoxFit.cover,
+              errorBuilder: (_, __, ___) => DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [
+                      AppTheme.primaryLight,
+                      AppTheme.violet.withValues(alpha: 0.1),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.centerLeft,
+                  end: Alignment.centerRight,
+                  colors: [
+                    Colors.white.withValues(alpha: 0.0),
+                    Colors.white.withValues(alpha: 0.35),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Vignette horizontale pour une ligne type liste (carte « riche »).
+class ClinovaListTileThumbnail extends StatelessWidget {
+  const ClinovaListTileThumbnail({
+    super.key,
+    required this.assetPath,
+    this.width = 76,
+    this.height = 76,
+    this.borderRadius = 18,
+  });
+
+  final String assetPath;
+  final double width;
+  final double height;
+  final double borderRadius;
+
+  @override
+  Widget build(BuildContext context) {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(borderRadius),
+      child: SizedBox(
+        width: width,
+        height: height,
+        child: Image.asset(
+          assetPath,
+          fit: BoxFit.cover,
+          errorBuilder: (_, __, ___) => ColoredBox(
+            color: AppTheme.primaryLight.withValues(alpha: 0.6),
+            child: Icon(Icons.photo_outlined, color: AppTheme.primary.withValues(alpha: 0.4)),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// En-tête de page (équivalent `.page-head` web).
 class ClinovaPageHeader extends StatelessWidget {
   const ClinovaPageHeader({
@@ -9,18 +215,25 @@ class ClinovaPageHeader extends StatelessWidget {
     this.subtitle,
     this.trailing,
     this.icon,
+    this.leading,
   });
 
   final String title;
   final String? subtitle;
   final Widget? trailing;
   final IconData? icon;
+  /// Action à gauche (ex. retour) — évite un second bandeau / AppBar.
+  final Widget? leading;
 
   @override
   Widget build(BuildContext context) {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        if (leading != null) ...[
+          leading!,
+          const SizedBox(width: 6),
+        ],
         if (icon != null) ...[
           Container(
             padding: const EdgeInsets.all(10),
@@ -142,11 +355,17 @@ class ClinovaEmptyState extends StatelessWidget {
     required this.title,
     required this.text,
     this.icon = Icons.inbox_rounded,
+    this.illustrationAsset,
+    this.showIconBadge = true,
   });
 
   final String title;
   final String text;
   final IconData icon;
+  /// Image optionnelle au-dessus du message (rendu plus parlant pour l’utilisateur).
+  final String? illustrationAsset;
+  /// Si [illustrationAsset] est fourni : afficher quand même le badge icône en dessous.
+  final bool showIconBadge;
 
   @override
   Widget build(BuildContext context) {
@@ -154,17 +373,36 @@ class ClinovaEmptyState extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 18),
       child: Column(
         children: [
-          Container(
-            width: 56,
-            height: 56,
-            decoration: BoxDecoration(
+          if (illustrationAsset != null) ...[
+            ClipRRect(
               borderRadius: BorderRadius.circular(18),
-              color: AppTheme.violet.withValues(alpha: 0.12),
-              border: Border.all(color: AppTheme.border.withValues(alpha: 0.7)),
+              child: SizedBox(
+                height: 128,
+                width: double.infinity,
+                child: Image.asset(
+                  illustrationAsset!,
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, __, ___) => Container(
+                    color: AppTheme.background,
+                    child: Icon(icon, color: AppTheme.textMuted, size: 48),
+                  ),
+                ),
+              ),
             ),
-            child: Icon(icon, color: AppTheme.violet, size: 26),
-          ),
-          const SizedBox(height: 12),
+            const SizedBox(height: 16),
+          ],
+          if (showIconBadge)
+            Container(
+              width: 56,
+              height: 56,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(18),
+                color: AppTheme.violet.withValues(alpha: 0.12),
+                border: Border.all(color: AppTheme.border.withValues(alpha: 0.7)),
+              ),
+              child: Icon(icon, color: AppTheme.violet, size: 26),
+            ),
+          if (showIconBadge) const SizedBox(height: 12),
           Text(
             title,
             style: Theme.of(context).textTheme.titleMedium?.copyWith(
@@ -198,6 +436,7 @@ class ClinovaModernCard extends StatelessWidget {
     this.margin = EdgeInsets.zero,
     this.borderColor,
     this.backgroundColor,
+    this.cornerRadius = 20,
   });
 
   final Widget child;
@@ -205,19 +444,21 @@ class ClinovaModernCard extends StatelessWidget {
   final EdgeInsetsGeometry margin;
   final Color? borderColor;
   final Color? backgroundColor;
+  final double cornerRadius;
 
   @override
   Widget build(BuildContext context) {
+    final r = BorderRadius.circular(cornerRadius);
     return Container(
       margin: margin,
       decoration: BoxDecoration(
-        color: backgroundColor ?? AppTheme.surface.withValues(alpha: 0.92),
-        borderRadius: BorderRadius.circular(AppTheme.radiusXl),
-        border: Border.all(color: borderColor ?? AppTheme.border),
+        color: backgroundColor ?? AppTheme.surface.withValues(alpha: 0.96),
+        borderRadius: r,
+        border: Border.all(color: borderColor ?? AppTheme.border.withValues(alpha: 0.85)),
         boxShadow: AppTheme.cardShadow,
       ),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(AppTheme.radiusXl),
+        borderRadius: r,
         child: Padding(
           padding: padding,
           child: child,

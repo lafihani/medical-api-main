@@ -1,8 +1,11 @@
-.auth-page {
+/* Double classe : priorité sur `.login-page { overflow: hidden }` global (styles.scss) qui peut couper le scroll et les clics en bas de page */
+.auth-page.login-page {
   min-height: 100vh;
   display: flex;
   position: relative;
   overflow-x: hidden;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
 }
 
 .auth-lang {
@@ -32,6 +35,19 @@
   color: #4f46e5;
 }
 
+.auth-lang .lang-btn-theme {
+  width: 44px;
+  min-width: 44px;
+  padding: 0.5rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.auth-lang .lang-btn-theme i {
+  font-size: 1.05rem;
+}
+
 .auth-split {
   display: flex;
   flex: 1;
@@ -45,6 +61,9 @@
   align-items: center;
   justify-content: center;
   padding: 2rem;
+  padding-top: max(2rem, calc(1rem + env(safe-area-inset-top, 0px)));
+  position: relative;
+  z-index: 1;
   background: linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%);
 }
 
@@ -144,6 +163,7 @@
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
+  min-height: 48px;
   padding: 1rem 1.5rem;
   margin-top: 0.5rem;
   border: none;
@@ -155,6 +175,8 @@
   box-shadow: 0 4px 14px rgba(99, 102, 241, 0.4);
   cursor: pointer;
   transition: all 0.25s ease;
+  position: relative;
+  z-index: 2;
 }
 .btn-auth-submit:hover:not(:disabled) {
   transform: translateY(-2px);
@@ -320,4 +342,50 @@
 :host-context(.rtl) .auth-link {
   margin-left: 0;
   margin-right: 0.25rem;
+}
+
+/* Mode sombre (préférence persistée — même hors shell patient) */
+:host-context(html.dark-mode) .auth-form-section {
+  background: linear-gradient(180deg, #0f172a 0%, #1e293b 100%);
+}
+
+:host-context(html.dark-mode) .auth-title {
+  color: #f1f5f9;
+}
+
+:host-context(html.dark-mode) .auth-subtitle {
+  color: #94a3b8;
+}
+
+:host-context(html.dark-mode) .auth-brand-mobile {
+  color: #a5b4fc;
+}
+
+:host-context(html.dark-mode) .input-group-auth {
+  background: rgba(30, 41, 59, 0.85);
+  border-color: rgba(148, 163, 184, 0.25);
+}
+
+:host-context(html.dark-mode) .input-auth {
+  color: #f8fafc;
+}
+
+:host-context(html.dark-mode) .input-auth::placeholder {
+  color: #64748b;
+}
+
+:host-context(html.dark-mode) .auth-footer {
+  color: #94a3b8;
+}
+
+@media (max-width: 991px) {
+  :host-context(html.dark-mode) .auth-lang .lang-btn:not(.active):not(.lang-btn-theme) {
+    background: rgba(148, 163, 184, 0.12);
+    color: #e2e8f0;
+  }
+
+  :host-context(html.dark-mode) .auth-lang .lang-btn.active {
+    background: #6366f1;
+    color: #fff;
+  }
 }

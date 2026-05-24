@@ -5,11 +5,11 @@ import { Router } from '@angular/router';
 export class PortalService {
   private router = inject(Router);
 
-  /** Segment d’URL du portail : admin, doctor, lab ou accountant */
-  seg(): 'admin' | 'doctor' | 'nurse' | 'secretary' | 'lab' | 'accountant' {
+  /** Segment d’URL du portail staff (`MainLayout`). Hors `/patient/*`. */
+  seg(): 'admin' | 'doctor' | 'secretary' | 'lab' | 'accountant' | 'nurse' {
     const path = this.router.url.split('?')[0];
-    const m = path.match(/^\/(admin|doctor|nurse|secretary|lab|accountant)(\/|$)/);
-    return (m?.[1] as 'admin' | 'doctor' | 'nurse' | 'secretary' | 'lab' | 'accountant') ?? 'doctor';
+    const m = path.match(/^\/(admin|doctor|secretary|lab|accountant|nurse)(\/|$)/);
+    return (m?.[1] as 'admin' | 'doctor' | 'secretary' | 'lab' | 'accountant' | 'nurse') ?? 'doctor';
   }
 
   prefix(): string {

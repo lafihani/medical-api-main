@@ -65,7 +65,17 @@
             <ul class="list-unstyled small mb-0">
               @for (i of dossier.recent_indicators; track $index) {
                 <li>
-                  Douleur {{ i.pain_level ?? '—' }}/10 · Temp. {{ i.temperature ?? '—' }} °C
+                  @if (i.heart_rate != null) {
+                    <span>FC {{ i.heart_rate }} bpm · </span>
+                  }
+                  Temp. {{ i.temperature ?? '—' }} °C
+                  @if (i.blood_glucose != null) {
+                    <span> · Gly {{ i.blood_glucose }} mmol/L</span>
+                  }
+                  @if (i.blood_pressure_systolic != null && i.blood_pressure_diastolic != null) {
+                    <span> · TA {{ i.blood_pressure_systolic }}/{{ i.blood_pressure_diastolic }}</span>
+                  }
+                  <span> · Douleur {{ i.pain_level ?? '—' }}/10</span>
                   @if (i.recorded_at) {
                     <span class="text-muted"> ({{ i.recorded_at }})</span>
                   }

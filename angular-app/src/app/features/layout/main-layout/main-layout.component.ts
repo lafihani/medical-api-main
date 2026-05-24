@@ -38,23 +38,28 @@ export class MainLayoutComponent implements OnInit {
         return 'Administration';
       case 'doctor':
         return 'Médecin';
-      case 'nurse':
-        return 'Infirmier';
       case 'secretary':
         return 'Réception';
       case 'lab':
         return 'Laboratoire';
       case 'accountant':
         return 'Comptabilité';
+      case 'nurse':
+        return 'Infirmier';
       default:
         return '';
     }
   }
 
+  staffMobilePad(): boolean {
+    const s = this.portal.seg();
+    return s === 'doctor' || s === 'nurse';
+  }
+
   ngOnInit(): void {
     this.auth.refreshUser().subscribe({ error: () => {} });
     const seg = this.portal.seg();
-    if (seg === 'admin' || seg === 'doctor') {
+    if (seg === 'admin' || seg === 'doctor' || seg === 'nurse') {
       this.api.getDashboardStats().subscribe({
         next: (r) => r.success && r.data && this.alertsCount.set(r.data.alerts),
         error: () => {},
@@ -62,7 +67,7 @@ export class MainLayoutComponent implements OnInit {
     }
 
     // Réception temps réel des notifications (inclut Réception pour disponibilité médecins).
-    if (seg === 'admin' || seg === 'doctor' || seg === 'nurse' || seg === 'secretary') {
+    if (seg === 'admin' || seg === 'doctor' || seg === 'secretary' || seg === 'nurse') {
       this.realtime.start();
       this.realtime.notifications$.subscribe((n) => {
         // Badge simple: incrémenter sur nouvelles notifications non lues.

@@ -1,0 +1,416 @@
+/* ═══════════════════════════════════════════════════════════════
+   Mobile Health UI — design system partagé (patient / médecin / IDE)
+   Mobile-first, safe-area, cartes premium
+   ═══════════════════════════════════════════════════════════════ */
+
+:root {
+  --mh-nav-h: 56px;
+  --mh-nav-h-safe: calc(var(--mh-nav-h) + env(safe-area-inset-bottom, 0px));
+  --mh-radius-xl: 22px;
+  --mh-radius-lg: 18px;
+  --mh-tap: 44px;
+  --mh-ease: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+@media (max-width: 767.98px) {
+  .mh-main-pad {
+    padding-bottom: calc(var(--mh-nav-h-safe) + 12px) !important;
+  }
+
+  .mh-page {
+    padding-left: max(1rem, env(safe-area-inset-left));
+    padding-right: max(1rem, env(safe-area-inset-right));
+    padding-top: 0.75rem;
+    animation: mh-fade-up 0.45s var(--mh-ease) both;
+  }
+
+  /* Évite la double déconnexion en mobile (doctor/nurse) :
+     certaines pages injectent un bouton logout dans l'en-tête (`ClinPageHead`)
+     alors que le layout propose déjà une déconnexion. */
+  .app-shell.portal-doctor .clin-page-head__actions i.bi-box-arrow-right,
+  .app-shell.portal-nurse .clin-page-head__actions i.bi-box-arrow-right,
+  .app-shell.portal-doctor .clin-page-head__actions i.bi-box-arrow-in-right,
+  .app-shell.portal-nurse .clin-page-head__actions i.bi-box-arrow-in-right {
+    display: none !important;
+  }
+
+  .app-shell.portal-doctor .clin-page-head__actions a:has(i.bi-box-arrow-right),
+  .app-shell.portal-nurse .clin-page-head__actions a:has(i.bi-box-arrow-right),
+  .app-shell.portal-doctor .clin-page-head__actions button:has(i.bi-box-arrow-right),
+  .app-shell.portal-nurse .clin-page-head__actions button:has(i.bi-box-arrow-right),
+  .app-shell.portal-doctor .clin-page-head__actions a:has(i.bi-box-arrow-in-right),
+  .app-shell.portal-nurse .clin-page-head__actions a:has(i.bi-box-arrow-in-right),
+  .app-shell.portal-doctor .clin-page-head__actions button:has(i.bi-box-arrow-in-right),
+  .app-shell.portal-nurse .clin-page-head__actions button:has(i.bi-box-arrow-in-right) {
+    display: none !important;
+  }
+
+  /* Fallback (si `:has()` n'est pas supporté sur le device) :
+     cache toute action marquée comme "Déconnexion" dans l'en-tête de page. */
+  .app-shell.portal-doctor .clin-page-head__actions [title*='déconn' i],
+  .app-shell.portal-nurse .clin-page-head__actions [title*='déconn' i],
+  .app-shell.portal-doctor .clin-page-head__actions [aria-label*='déconn' i],
+  .app-shell.portal-nurse .clin-page-head__actions [aria-label*='déconn' i] {
+    display: none !important;
+  }
+
+  /* Fallback global : sur certains écrans (bandeau haut), le bouton logout est hors `ClinPageHead`.
+     On masque l'icône de logout si elle porte un `title`/`aria-label` "Déconnexion" (ou similaire). */
+  .app-shell.portal-doctor [title*='déconn' i] i.bi-box-arrow-right,
+  .app-shell.portal-nurse [title*='déconn' i] i.bi-box-arrow-right,
+  .app-shell.portal-doctor [aria-label*='déconn' i] i.bi-box-arrow-right,
+  .app-shell.portal-nurse [aria-label*='déconn' i] i.bi-box-arrow-right,
+  .app-shell.portal-doctor i.bi-box-arrow-right[title],
+  .app-shell.portal-nurse i.bi-box-arrow-right[title] {
+    display: none !important;
+  }
+
+  @keyframes mh-fade-up {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .mh-card {
+    border-radius: var(--mh-radius-xl);
+    border: 1px solid var(--border);
+    background: rgba(255, 255, 255, 0.88);
+    backdrop-filter: blur(18px);
+    box-shadow: 0 12px 40px rgba(15, 23, 42, 0.08);
+    transition: transform 0.25s var(--mh-ease), box-shadow 0.25s var(--mh-ease);
+  }
+
+  html.dark-mode .mh-card {
+    background: rgba(30, 41, 59, 0.88);
+    border-color: rgba(255, 255, 255, 0.08);
+  }
+
+  .mh-card:active {
+    transform: scale(0.99);
+  }
+
+  .mh-card-header {
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 0.5rem;
+  }
+
+  .mh-title-page {
+    font-size: 1.35rem;
+    font-weight: 900;
+    letter-spacing: -0.03em;
+    margin: 0 0 0.25rem;
+    color: var(--text);
+  }
+
+  .mh-subtitle {
+    font-size: 0.9rem;
+    color: var(--text-muted);
+    margin: 0 0 1rem;
+  }
+
+  .mh-tile-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.75rem;
+  }
+
+  .mh-tile {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.5rem;
+    padding: 1rem 1rem 1.1rem;
+    border-radius: var(--mh-radius-lg);
+    text-decoration: none;
+    color: inherit;
+    border: 1px solid var(--border);
+    background: rgba(255, 255, 255, 0.75);
+    min-height: 108px;
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.2s var(--mh-ease), box-shadow 0.2s var(--mh-ease);
+  }
+
+  html.dark-mode .mh-tile {
+    background: rgba(30, 41, 59, 0.72);
+    border-color: rgba(255, 255, 255, 0.08);
+  }
+
+  .mh-tile::after {
+    content: '';
+    position: absolute;
+    inset: auto -30% -40% -30%;
+    height: 70%;
+    background: radial-gradient(ellipse at center, rgba(99, 102, 241, 0.12), transparent 70%);
+    pointer-events: none;
+  }
+
+  .mh-tile:active {
+    transform: scale(0.98);
+  }
+
+  .mh-tile i {
+    font-size: 1.45rem;
+    color: var(--primary);
+  }
+
+  .mh-tile-label {
+    font-weight: 800;
+    font-size: 0.88rem;
+    line-height: 1.25;
+    position: relative;
+    z-index: 1;
+  }
+
+  .mh-tile-hint {
+    font-size: 0.72rem;
+    color: var(--text-muted);
+    position: relative;
+    z-index: 1;
+  }
+
+  /* Bottom navigation (staff + patient) */
+  .mh-bottom-nav {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 1040;
+    display: flex;
+    justify-content: space-around;
+    align-items: stretch;
+    min-height: var(--mh-nav-h);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    padding-top: 6px;
+    background: rgba(255, 255, 255, 0.92);
+    backdrop-filter: blur(20px) saturate(1.2);
+    -webkit-backdrop-filter: blur(20px) saturate(1.2);
+    border-top: 1px solid var(--border);
+    box-shadow: 0 -8px 32px rgba(15, 23, 42, 0.08);
+  }
+
+  html.dark-mode .mh-bottom-nav {
+    background: rgba(15, 23, 42, 0.94);
+    border-top-color: rgba(255, 255, 255, 0.08);
+    box-shadow: 0 -8px 32px rgba(0, 0, 0, 0.35);
+  }
+
+  /* RTL : ordre des onglets inversé (cohérent avec lecture droite-gauche) */
+  html[dir='rtl'] .mh-bottom-nav,
+  [dir='rtl'] .mh-bottom-nav {
+    flex-direction: row-reverse;
+  }
+
+  .mh-bottom-nav a {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    min-width: 0;
+    min-height: 48px;
+    text-decoration: none;
+    color: var(--text-muted);
+    font-size: 0.62rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    border-radius: 12px;
+    margin: 0 2px;
+    transition: color 0.2s, background 0.2s;
+  }
+
+  .mh-bottom-nav a i {
+    font-size: 1.2rem;
+    margin-bottom: 1px;
+  }
+
+  .mh-bottom-nav a.active,
+  .mh-bottom-nav a.router-link-active {
+    color: var(--primary);
+    background: var(--primary-light);
+  }
+
+  html.dark-mode .mh-bottom-nav a.active,
+  html.dark-mode .mh-bottom-nav a.router-link-active {
+    background: rgba(45, 212, 191, 0.12);
+    color: var(--primary);
+  }
+
+  .mh-bottom-nav--patient a.active,
+  .mh-bottom-nav--patient a.router-link-active {
+    color: #4f46e5;
+    background: rgba(99, 102, 241, 0.12);
+  }
+
+  .mh-patient-shell {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    background: linear-gradient(165deg, #eef2ff 0%, #ecfeff 40%, #f8fafc 100%);
+  }
+
+  html.dark-mode .mh-patient-shell {
+    background: linear-gradient(165deg, #0f172a 0%, #1e1b4b 50%, #082f49 100%);
+  }
+
+  .mh-patient-main {
+    flex: 1;
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-y: contain;
+  }
+
+  .mh-hero-patient {
+    border-radius: var(--mh-radius-xl);
+    padding: 1.25rem 1.35rem;
+    background: linear-gradient(135deg, #312e81 0%, #4338ca 45%, #0d9488 100%);
+    color: #fff;
+    box-shadow: 0 18px 50px rgba(67, 56, 202, 0.35);
+    margin-bottom: 1.25rem;
+  }
+
+  /* Portail patient : icône + espacement d'entête plus compact */
+  .mh-patient-shell .clin-page-head {
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+
+  .mh-patient-shell .clin-page-head__icon {
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+    font-size: 1.2rem;
+  }
+
+  .mh-hero-patient h1 {
+    font-size: 1.25rem;
+    font-weight: 900;
+    margin: 0 0 0.25rem;
+  }
+
+  .mh-hero-patient p {
+    margin: 0;
+    opacity: 0.9;
+    font-size: 0.88rem;
+  }
+}
+
+@media (min-width: 768px) {
+  .mh-bottom-nav {
+    display: none !important;
+  }
+
+  .mh-main-pad {
+    padding-bottom: 1.75rem !important;
+  }
+}
+
+/* États UX (chargement / vide / erreur) — mobile-first, tous écrans */
+.mh-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  padding: 2.25rem 1.25rem;
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.mh-state__title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--text);
+}
+
+.mh-state__hint {
+  margin: 0;
+  font-size: 0.85rem;
+  font-weight: 500;
+  max-width: 280px;
+}
+
+.mh-state__icon {
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.5rem;
+  background: var(--color-info-soft, rgba(37, 99, 235, 0.12));
+  color: var(--color-info, #2563eb);
+}
+
+.mh-state--loading .mh-state__icon {
+  background: var(--primary-light);
+  color: var(--primary);
+}
+
+.mh-state--empty .mh-state__icon {
+  background: rgba(100, 116, 139, 0.12);
+  color: var(--text-muted);
+}
+
+.mh-state--error .mh-state__icon {
+  background: var(--color-danger-soft, rgba(220, 38, 38, 0.12));
+  color: var(--color-danger, #dc2626);
+}
+
+.mh-state--error .mh-state__title {
+  color: var(--color-danger, #b91c1c);
+}
+
+html.dark-mode .mh-state--empty .mh-state__icon {
+  background: rgba(148, 163, 184, 0.15);
+  color: #94a3b8;
+}
+
+/* Pages staff — entrée douce (hors reduced-motion géré globalement) */
+@keyframes mh-staff-page-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.staff-view-page {
+  animation: mh-staff-page-in 0.38s cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .staff-view-page {
+    animation: none;
+  }
+}
+
+/** Cible tactile minimale partagée (liste patients, paiements, détail…) */
+.min-touch {
+  min-height: 48px;
+  min-width: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}

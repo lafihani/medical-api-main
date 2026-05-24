@@ -10,10 +10,21 @@ export const unauthorizedInterceptor: HttpInterceptorFn = (req, next) => {
   return next(req).pipe(
     catchError((err: HttpErrorResponse) => {
       if (err.status === 401) {
-        // Nettoyer la session locale et rediriger vers la connexion.
+        // Évite les redirections "en double" en mobile :
+        // - si l'utilisateur s'est déjà déconnecté (token déjà nettoyé)
+        // - si la requête concernait déjà /auth/logout
         // Important : ne pas invalider le token côté serveur sur 401 (sinon déconnexion en cascade web/mobile).
-        auth.clearLocalSession();
-        router.navigate(['/login']);
+        const alreadyLoggedOut = !auth.getToken();
+        const isLogoutRequest = /\/auth\/logout(?:\?|$)/.test(req.url);
+        const alreadyOnLogin = router.url?.startsWith('/login');
+
+        if (!alreadyLoggedOut && !isLogoutRequest) {
+          auth.clearLocalSession();
+        }
+
+        if (!alreadyOnLogin && !alreadyLoggedOut && !isLogoutRequest) {
+          router.navigate(['/login']);
+        }
       }
       return throwError(() => err);
     })

@@ -6,6 +6,7 @@ import '../theme/app_theme.dart';
 import '../utils/clinova_formatters.dart';
 import '../utils/error_message.dart';
 import '../widgets/clinova_ui.dart';
+import '../config/app_assets.dart';
 
 /// Solde, lignes de facturation (frais) et historique des paiements / reçus.
 class FinanceTab extends StatefulWidget {
@@ -83,8 +84,12 @@ class _FinanceTabState extends State<FinanceTab> {
             title: l.financeTitle,
             subtitle: l.financeSubtitle,
             icon: Icons.receipt_long_rounded,
+            trailing: ClinovaHeaderThumb(
+              assetPath: AppAssets.illustrationSmall,
+              semanticLabel: l.financeTitle,
+            ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 18),
           if (_loading)
             const Center(child: Padding(padding: EdgeInsets.all(24), child: CircularProgressIndicator()))
           else if (_error != null)
@@ -109,53 +114,93 @@ class _FinanceTabState extends State<FinanceTab> {
   List<Widget> _buildBody(BuildContext context, AppLocalizations l, PaymentBalanceModel b) {
     final currency = b.currency;
     return [
-      Row(
-        children: [
-          Expanded(
-            child: ClinovaModernCard(
-              padding: const EdgeInsets.all(14),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(l.balanceTotalDue, style: TextStyle(color: AppTheme.textMuted, fontSize: 12)),
-                  const SizedBox(height: 4),
-                  Text(
-                    ClinovaFormatters.money(context, b.totalDue, currency),
-                    style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: ClinovaModernCard(
-              padding: const EdgeInsets.all(14),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(l.balancePaid, style: TextStyle(color: AppTheme.textMuted, fontSize: 12)),
-                  const SizedBox(height: 4),
-                  Text(
-                    ClinovaFormatters.money(context, b.totalPaid, currency),
-                    style: TextStyle(fontWeight: FontWeight.w800, fontSize: 17, color: Colors.green.shade700),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
-      const SizedBox(height: 10),
       ClinovaModernCard(
-        padding: const EdgeInsets.all(14),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        padding: EdgeInsets.zero,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(l.balanceRemaining, style: const TextStyle(fontWeight: FontWeight.w700)),
-            Text(
-              ClinovaFormatters.money(context, b.remaining, currency),
-              style: TextStyle(fontWeight: FontWeight.w900, fontSize: 18, color: AppTheme.primary),
+            const ClinovaCardTopMedia(
+              assetPath: AppAssets.illustrationDocuments,
+              height: 68,
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 14, 12, 12),
+              child: Column(
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: AppTheme.background.withValues(alpha: 0.9),
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(color: AppTheme.border.withValues(alpha: 0.75)),
+                          ),
+                          child: Padding(
+                            padding: const EdgeInsets.all(12),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(l.balanceTotalDue, style: TextStyle(color: AppTheme.textMuted, fontSize: 12)),
+                                const SizedBox(height: 4),
+                                Text(
+                                  ClinovaFormatters.money(context, b.totalDue, currency),
+                                  style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: AppTheme.background.withValues(alpha: 0.9),
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(color: AppTheme.border.withValues(alpha: 0.75)),
+                          ),
+                          child: Padding(
+                            padding: const EdgeInsets.all(12),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(l.balancePaid, style: TextStyle(color: AppTheme.textMuted, fontSize: 12)),
+                                const SizedBox(height: 4),
+                                Text(
+                                  ClinovaFormatters.money(context, b.totalPaid, currency),
+                                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: Colors.green.shade700),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: AppTheme.primaryLight.withValues(alpha: 0.45),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: AppTheme.primary.withValues(alpha: 0.2)),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(l.balanceRemaining, style: const TextStyle(fontWeight: FontWeight.w800)),
+                          Text(
+                            ClinovaFormatters.money(context, b.remaining, currency),
+                            style: TextStyle(fontWeight: FontWeight.w900, fontSize: 17, color: AppTheme.primaryDark),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ],
         ),
@@ -222,6 +267,8 @@ class _FinanceTabState extends State<FinanceTab> {
             title: 'Aucun paiement',
             text: l.noPaymentsYet,
             icon: Icons.payments_outlined,
+            illustrationAsset: AppAssets.illustrationDocuments,
+            showIconBadge: false,
           ),
         )
       else

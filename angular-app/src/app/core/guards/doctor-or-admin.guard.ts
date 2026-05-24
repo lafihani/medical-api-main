@@ -4,7 +4,7 @@ import { AuthService } from '../services/auth.service';
 
 /**
  * Garde : accès réservé aux rôles Médecin et Admin (Dashboard Web).
- * Les patients sont redirigés vers /patient-use-mobile.
+ * Les patients sont redirigés vers le portail /patient/dashboard.
  */
 export const doctorOrAdminGuard: CanActivateFn = () => {
   const auth = inject(AuthService);
@@ -15,6 +15,6 @@ export const doctorOrAdminGuard: CanActivateFn = () => {
   }
   const user = auth.user();
   if (user && (user.role === 'Doctor' || user.role === 'Admin')) return true;
-  router.navigate(['/patient-use-mobile']);
+  router.navigate(['/patient/dashboard']);
   return false;
 };

@@ -7,6 +7,7 @@ import '../theme/app_theme.dart';
 import '../utils/clinova_formatters.dart';
 import '../utils/error_message.dart';
 import '../widgets/clinova_ui.dart';
+import '../config/app_assets.dart';
 
 class SuiviTab extends StatefulWidget {
   final int patientId;
@@ -22,45 +23,17 @@ class _SuiviTabState extends State<SuiviTab> {
   PatientModel? _patient;
   bool _loading = true;
   String? _error;
-  bool _submitting = false;
-  final _tempController = TextEditingController(text: '37.0');
-  int _painLevel = 3;
+
+  int _ts(String? isoish) {
+    if (isoish == null || isoish.isEmpty) return 0;
+    final s = (isoish.contains(' ') && !isoish.contains('T')) ? isoish.replaceFirst(' ', 'T') : isoish;
+    return DateTime.tryParse(s)?.millisecondsSinceEpoch ?? 0;
+  }
 
   @override
   void initState() {
     super.initState();
     _load();
-  }
-
-  @override
-  void dispose() {
-    _tempController.dispose();
-    super.dispose();
-  }
-
-  Future<void> _submitIndicator() async {
-    final l = AppLocalizations.of(context)!;
-    final temp = double.tryParse(_tempController.text.replaceAll(',', '.'));
-    if (temp == null || temp < 30 || temp > 45) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l.followUpInvalidTemp)));
-      }
-      return;
-    }
-    setState(() => _submitting = true);
-    try {
-      await ApiService.createHealthIndicator(patientId: widget.patientId, painLevel: _painLevel, temperature: temp);
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l.followUpSavedOk)));
-        _load();
-      }
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(userFacingError(e))));
-      }
-    } finally {
-      if (mounted) setState(() => _submitting = false);
-    }
   }
 
   Future<void> _load() async {
@@ -75,6 +48,8 @@ class _SuiviTabState extends State<SuiviTab> {
       ]);
       final list = results[0] as List<HealthIndicator>;
       final patient = results[1] as PatientModel;
+      // Robustesse : si l'API renvoie des dates non-ISO, on trie quand même correctement.
+      list.sort((a, b) => _ts(b.recordedAt).compareTo(_ts(a.recordedAt)));
       if (mounted) {
         setState(() {
           _indicators = list;
@@ -99,6 +74,13 @@ class _SuiviTabState extends State<SuiviTab> {
     return l.followUpPainSevere;
   }
 
+  String _tension(HealthIndicator h) {
+    if (h.bloodPressureSystolic == null || h.bloodPressureDiastolic == null) {
+      return '—';
+    }
+    return '${h.bloodPressureSystolic}/${h.bloodPressureDiastolic}';
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context)!;
@@ -115,52 +97,19 @@ class _SuiviTabState extends State<SuiviTab> {
               title: l.postOpFollowUp,
               subtitle: l.followUpSubtitle,
               icon: Icons.monitor_heart_rounded,
+              trailing: ClinovaHeaderThumb(
+                assetPath: AppAssets.illustrationCareTeam,
+                semanticLabel: l.postOpFollowUp,
+              ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 18),
             ClinovaModernCard(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    l.followUpEnterVitals,
-                    style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
-                  ),
-                  const SizedBox(height: 14),
-                  TextField(
-                    controller: _tempController,
-                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                    decoration: InputDecoration(
-                      labelText: l.followUpTempLabel,
-                      hintText: l.followUpTempHint,
+              child: Text(
+                l.followUpReadOnlyVitalsHint,
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      color: AppTheme.textMuted,
+                      height: 1.45,
                     ),
-                  ),
-                  const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      Text(l.followUpPainLabel, style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: AppTheme.textMuted)),
-                      Expanded(
-                        child: Slider(
-                          value: _painLevel.toDouble(),
-                          min: 0,
-                          max: 10,
-                          divisions: 10,
-                          activeColor: AppTheme.primary,
-                          label: '$_painLevel',
-                          onChanged: (v) => setState(() => _painLevel = v.round()),
-                        ),
-                      ),
-                      Text('$_painLevel', style: const TextStyle(fontWeight: FontWeight.w800, color: AppTheme.primary)),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  FilledButton.icon(
-                    onPressed: _submitting ? null : _submitIndicator,
-                    icon: _submitting
-                        ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                        : const Icon(Icons.save_rounded),
-                    label: Text(_submitting ? l.followUpSaving : l.followUpSave),
-                  ),
-                ],
               ),
             ),
             if (_patient != null) ...[
@@ -222,16 +171,36 @@ class _SuiviTabState extends State<SuiviTab> {
         ClinovaModernCard(
           child: Column(
             children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceAround,
+              Wrap(
+                alignment: WrapAlignment.spaceAround,
+                spacing: 12,
+                runSpacing: 16,
                 children: [
                   _statChip(
+                    Icons.favorite_rounded,
+                    '${l.followUpStatHeart}\n(da9at el 9alb)',
+                    last.heartRate != null ? '${last.heartRate} bpm' : '—',
+                    AppTheme.primary,
+                  ),
+                  _statChip(
                     Icons.thermostat_rounded,
-                    l.followUpStatTemp,
+                    '${l.followUpStatTemp}\n(s5ana)',
                     '${last.temperature ?? "—"} °C',
                     last.temperature != null && last.temperature! > 38 ? Colors.red : AppTheme.violet,
                   ),
-                  _statChip(Icons.favorite_rounded, l.followUpStatPain, _painLabel(l, last.painLevel), AppTheme.primary),
+                  _statChip(
+                    Icons.bloodtype_rounded,
+                    '${l.followUpStatGlucose}\n(soker)',
+                    last.bloodGlucose != null ? '${last.bloodGlucose} mmol/L' : '—',
+                    Colors.teal.shade700,
+                  ),
+                  _statChip(
+                    Icons.monitor_heart_outlined,
+                    '${l.followUpStatBp}\n(tension)',
+                    _tension(last),
+                    AppTheme.violet,
+                  ),
+                  _statChip(Icons.healing_rounded, l.followUpStatPain, _painLabel(l, last.painLevel), AppTheme.primary),
                 ],
               ),
               const SizedBox(height: 14),
@@ -245,14 +214,24 @@ class _SuiviTabState extends State<SuiviTab> {
         const SizedBox(height: 18),
         Text(l.followUpHistoryRecent, style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
         const SizedBox(height: 10),
-        ..._indicators.take(5).map(
+        ..._indicators.take(8).map(
               (h) => Padding(
                 padding: const EdgeInsets.only(bottom: 10),
                 child: ClinovaModernCard(
                   padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
                   child: ListTile(
                     leading: Icon(Icons.history_rounded, color: AppTheme.primary.withValues(alpha: 0.9)),
-                    title: Text('${l.followUpStatPain} ${h.painLevel ?? "—"}/10 • ${h.temperature ?? "—"} °C'),
+                    title: Text(
+                      [
+                        if (h.heartRate != null) 'FC ${h.heartRate} bpm',
+                        '${l.followUpStatTempShort} ${h.temperature ?? "—"} °C',
+                        if (h.bloodGlucose != null) '${l.followUpStatGlucoseShort} ${h.bloodGlucose}',
+                        if (h.bloodPressureSystolic != null && h.bloodPressureDiastolic != null)
+                          'TA ${_tension(h)}',
+                        '${l.followUpStatPainShort} ${h.painLevel ?? "—"}/10',
+                      ].join(' · '),
+                      style: const TextStyle(fontSize: 13),
+                    ),
                     subtitle: Text(
                       ClinovaFormatters.formatIsoDateTime(context, h.recordedAt),
                       style: const TextStyle(fontSize: 12),
@@ -266,13 +245,16 @@ class _SuiviTabState extends State<SuiviTab> {
   }
 
   Widget _statChip(IconData icon, String label, String value, Color color) {
-    return Column(
-      children: [
-        Icon(icon, size: 34, color: color),
-        const SizedBox(height: 6),
-        Text(label, style: const TextStyle(fontSize: 12, color: AppTheme.textMuted)),
-        Text(value, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: color)),
-      ],
+    return SizedBox(
+      width: 140,
+      child: Column(
+        children: [
+          Icon(icon, size: 32, color: color),
+          const SizedBox(height: 6),
+          Text(label, textAlign: TextAlign.center, style: const TextStyle(fontSize: 11, color: AppTheme.textMuted, height: 1.2)),
+          Text(value, textAlign: TextAlign.center, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: color)),
+        ],
+      ),
     );
   }
 }

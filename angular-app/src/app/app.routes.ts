@@ -2,6 +2,7 @@ import { Routes } from '@angular/router';
 import { authGuard } from './core/guards/auth.guard';
 import { roleGuard } from './core/guards/role.guard';
 import { homeRedirectGuard } from './core/guards/home-redirect.guard';
+import { mobileOnlyGuard } from './core/guards/mobile-only.guard';
 import { MainLayoutComponent } from './features/layout/main-layout/main-layout.component';
 import { EmptyRedirectComponent } from './features/home/empty-redirect.component';
 
@@ -43,14 +44,28 @@ const doctorChildren: Routes = [
   { path: 'messages', loadComponent: () => import('./features/messages/message-list/message-list.component').then((m) => m.MessageListComponent) },
 ];
 
+/** Portail infirmier : soins, constantes, alertes (sans messagerie médecin ni rapports admin). */
 const nurseChildren: Routes = [
   { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
   { path: 'dashboard', loadComponent: () => import('./features/dashboard/dashboard.component').then((m) => m.DashboardComponent) },
   { path: 'patients', loadComponent: () => import('./features/patients/patient-list/patient-list.component').then((m) => m.PatientListComponent) },
+  { path: 'patients/:id/suivi', loadComponent: () => import('./features/patients/patient-suivi/patient-suivi.component').then((m) => m.PatientSuiviComponent) },
   { path: 'patients/:id', loadComponent: () => import('./features/patients/patient-detail/patient-detail.component').then((m) => m.PatientDetailComponent) },
+  { path: 'operations', loadComponent: () => import('./features/operations/operation-list/operation-list.component').then((m) => m.OperationListComponent) },
+  { path: 'health-indicators', loadComponent: () => import('./features/health-indicators/health-indicator-list/health-indicator-list.component').then((m) => m.HealthIndicatorListComponent) },
+  { path: 'alerts', loadComponent: () => import('./features/alerts/alert-list/alert-list.component').then((m) => m.AlertListComponent) },
   { path: 'notifications', loadComponent: () => import('./features/notifications/notification-list/notification-list.component').then((m) => m.NotificationListComponent) },
   { path: 'profile', loadComponent: () => import('./features/profile/profile.component').then((m) => m.ProfileComponent) },
   { path: 'settings', loadComponent: () => import('./features/profile/profile.component').then((m) => m.ProfileComponent) },
+];
+
+const patientPortalChildren: Routes = [
+  { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
+  { path: 'dashboard', loadComponent: () => import('./features/patient-portal/patient-dashboard-page.component').then((m) => m.PatientDashboardPageComponent) },
+  { path: 'appointments', loadComponent: () => import('./features/patient-portal/patient-appointments-page.component').then((m) => m.PatientAppointmentsPageComponent) },
+  { path: 'dossier', loadComponent: () => import('./features/patient-portal/patient-dossier-page.component').then((m) => m.PatientDossierPageComponent) },
+  { path: 'payments', loadComponent: () => import('./features/patient-portal/patient-payments-page.component').then((m) => m.PatientPaymentsPageComponent) },
+  { path: 'notifications', loadComponent: () => import('./features/patient-portal/patient-notifications-page.component').then((m) => m.PatientNotificationsPageComponent) },
 ];
 
 const secretaryChildren: Routes = [
@@ -105,11 +120,6 @@ export const routes: Routes = [
     loadComponent: () => import('./features/public/public-dossier/public-dossier.component').then((m) => m.PublicDossierComponent),
   },
   {
-    path: 'patient-use-mobile',
-    loadComponent: () => import('./features/auth/patient-use-mobile/patient-use-mobile.component').then((m) => m.PatientUseMobileComponent),
-    canActivate: [authGuard],
-  },
-  {
     path: 'admin',
     component: MainLayoutComponent,
     canActivate: [authGuard, roleGuard(['Admin'])],
@@ -120,12 +130,6 @@ export const routes: Routes = [
     component: MainLayoutComponent,
     canActivate: [authGuard, roleGuard(['Doctor'])],
     children: doctorChildren,
-  },
-  {
-    path: 'nurse',
-    component: MainLayoutComponent,
-    canActivate: [authGuard, roleGuard(['Nurse'])],
-    children: nurseChildren,
   },
   {
     path: 'secretary',
@@ -144,6 +148,29 @@ export const routes: Routes = [
     component: MainLayoutComponent,
     canActivate: [authGuard, roleGuard(['Accountant'])],
     children: accountantChildren,
+  },
+  {
+    path: 'nurse-use-mobile',
+    loadComponent: () => import('./features/home/nurse-use-mobile.component').then((m) => m.NurseUseMobileComponent),
+    canActivate: [authGuard, roleGuard(['Nurse'])],
+  },
+  {
+    path: 'nurse',
+    component: MainLayoutComponent,
+    canActivate: [authGuard, roleGuard(['Nurse']), mobileOnlyGuard('/nurse-use-mobile')],
+    children: nurseChildren,
+  },
+  {
+    path: 'patient-use-mobile',
+    loadComponent: () =>
+      import('./features/patient-portal/patient-legacy-redirect.component').then((m) => m.PatientLegacyRedirectComponent),
+    canActivate: [authGuard, roleGuard(['Patient'])],
+  },
+  {
+    path: 'patient',
+    loadComponent: () => import('./features/patient-portal/patient-shell.component').then((m) => m.PatientShellComponent),
+    canActivate: [authGuard, roleGuard(['Patient'])],
+    children: patientPortalChildren,
   },
   { path: '**', canActivate: [homeRedirectGuard], component: EmptyRedirectComponent },
 ];

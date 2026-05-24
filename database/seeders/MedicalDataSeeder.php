@@ -17,29 +17,34 @@ class MedicalDataSeeder extends Seeder
 {
     public function run(): void
     {
-        // Mot de passe de démo (aligné avec ClinovaDefaultUsersSeeder)
-        $pwd = env('CLINOVA_DEFAULT_PASSWORD', 'Clinova@123456');
-
         // Mot de passe en clair : le cast 'hashed' du modèle User le hash automatiquement
         $admin = User::updateOrCreate(['username' => 'admin'], [
-            'name' => 'System Admin',
-            'email' => 'admin@medical.local',
-            'password' => $pwd,
+            'name' => 'Admin',
+            'email' => 'admin@gmail.com',
+            'password' => 'password123',
             'role' => 'Admin',
         ]);
 
         $doctor = User::updateOrCreate(['username' => 'doctor'], [
-            'name' => 'Dr. Dupont',
-            'email' => 'dupont@medical.local',
-            'password' => $pwd,
+            'name' => 'Dr. Lafi',
+            'email' => 'lafi@gmail.com',
+            'password' => 'password123',
             'role' => 'Doctor',
+            'specialty' => 'Médecine générale',
+        ]);
+
+        $nurse = User::updateOrCreate(['username' => 'nurse'], [
+            'name' => 'Infirmier démo',
+            'email' => 'nurse@local.test',
+            'password' => 'password123',
+            'role' => 'Nurse',
         ]);
 
         // Compte laboratoire (portail /lab) — mot de passe : password123
         User::updateOrCreate(['username' => 'laboratoire'], [
             'name' => 'Laboratoire Central',
-            'email' => 'labo@medical.local',
-            'password' => $pwd,
+            'email' => 'labo@gmail.com',
+            'password' => 'password123',
             'role' => 'Laboratory',
         ]);
 
@@ -47,48 +52,56 @@ class MedicalDataSeeder extends Seeder
         User::updateOrCreate(['email' => 'labo44@gmail.com'], [
             'name' => 'Laboratoire',
             'username' => 'labo44',
-            'password' => $pwd,
+            'password' => 'password123',
             'role' => 'Laboratory',
         ]);
 
-        $patientUser1 = User::updateOrCreate(['username' => 'johndoe'], [
-            'name' => 'Jean Martin',
-            'email' => 'jean.martin@email.com',
-            'password' => $pwd,
+        $patientUser1 = User::updateOrCreate(['username' => 'mohamed karrab'], [
+            'name' => 'mohamed karrab',
+            'email' => 'mohamedkarrab@gmail.com',
+            'password' => 'password123',
             'role' => 'Patient',
         ]);
 
-        $patientUser2 = User::updateOrCreate(['username' => 'janesmith'], [
-            'name' => 'Marie Bernard',
-            'email' => 'marie.bernard@email.com',
-            'password' => $pwd,
+        $patientUser2 = User::updateOrCreate(['username' => 'meriem boussaid'], [
+            'name' => 'meriem boussaid',
+            'email' => 'meriemboussaid@gmail.com',
+            'password' => 'password123',
             'role' => 'Patient',
         ]);
 
-        $patient1 = Patient::firstOrCreate(['user_id' => $patientUser1->id], [
-            'age' => 50,
-            'gender' => 'Male',
-            'medical_history' => 'Chirurgie appendicectomie. Pas d\'allergies connues.',
-        ]);
+        $patient1 = Patient::updateOrCreate(
+            ['user_id' => $patientUser1->id],
+            [
+                'national_id' => 'mohamed123',
+                'age' => 50,
+                'gender' => 'Male',
+                'medical_history' => 'Chirurgie appendicectomie. Pas d\'allergies connues.',
+            ]
+        );
 
-        $patient2 = Patient::firstOrCreate(['user_id' => $patientUser2->id], [
-            'age' => 28,
-            'gender' => 'Female',
-            'medical_history' => 'Asthme contrôlé. Arthroscopie genou.',
-        ]);
+        $patient2 = Patient::updateOrCreate(
+            ['user_id' => $patientUser2->id],
+            [
+                'national_id' => 'mariem123',
+                'age' => 28,
+                'gender' => 'Female',
+                'medical_history' => 'Asthme contrôlé. Arthroscopie genou.',
+            ]
+        );
 
         // Comptes rôle Patient sans fiche médicale : visibles dans « Nouveau patient » du dashboard
         // (inscription mobile ou comptes de test en attente d’assignation par un médecin).
-        User::updateOrCreate(['username' => 'paulnouveau'], [
-            'name' => 'Paul Nouveau',
-            'email' => 'paul.nouveau@example.com',
-            'password' => $pwd,
+        User::updateOrCreate(['username' => 'adem'], [
+            'name' => 'adem',
+            'email' => 'adem@gmail.com',
+            'password' => 'password123',
             'role' => 'Patient',
         ]);
-        User::updateOrCreate(['username' => 'sophieattente'], [
-            'name' => 'Sophie En attente',
-            'email' => 'sophie.attente@example.com',
-            'password' => $pwd,
+        User::updateOrCreate(['username' => 'sabrine'], [
+            'name' => 'sabrine',
+            'email' => 'sabrine@gmail.com',
+            'password' => 'password123',
             'role' => 'Patient',
         ]);
 
@@ -117,19 +130,29 @@ class MedicalDataSeeder extends Seeder
         for ($i = 0; $i < 10; $i++) {
             HealthIndicator::create([
                 'patient_id' => $patient1->id,
+                'heart_rate' => 68 + ($i % 18),
+                'blood_glucose' => round(5.0 + $i * 0.08, 2),
+                'blood_pressure_systolic' => 118 + ($i % 8),
+                'blood_pressure_diastolic' => 74 + ($i % 6),
                 'pain_level' => $painLevels[$i],
                 'temperature' => $temps[$i],
                 'dressing_status' => $i >= 8 ? 'Needs Change' : 'Good',
                 'recorded_at' => $base->copy()->addDays(intval($i / 2))->addHours($i * 2),
+                'recorded_by_user_id' => $nurse->id,
             ]);
         }
 
         HealthIndicator::create([
             'patient_id' => $patient2->id,
+            'heart_rate' => 102,
+            'blood_glucose' => 6.2,
+            'blood_pressure_systolic' => 128,
+            'blood_pressure_diastolic' => 82,
             'pain_level' => 5,
             'temperature' => 39.2,
             'dressing_status' => 'Needs Change',
             'recorded_at' => Carbon::now()->subHours(2),
+            'recorded_by_user_id' => $nurse->id,
         ]);
 
         Alert::firstOrCreate(

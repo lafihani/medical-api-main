@@ -6,6 +6,7 @@ import '../theme/app_theme.dart';
 import '../utils/clinova_formatters.dart';
 import '../utils/error_message.dart';
 import '../widgets/clinova_ui.dart';
+import '../config/app_assets.dart';
 
 /// Rapports médicaux (comptes rendus) associés au patient.
 class ReportsTab extends StatefulWidget {
@@ -65,8 +66,12 @@ class _ReportsTabState extends State<ReportsTab> {
             title: l.reportsTitle,
             subtitle: l.reportsSubtitle,
             icon: Icons.medical_information_outlined,
+            trailing: ClinovaHeaderThumb(
+              assetPath: AppAssets.illustrationDocuments,
+              semanticLabel: l.reportsTitle,
+            ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 18),
           if (_loading)
             const Center(child: Padding(padding: EdgeInsets.all(24), child: CircularProgressIndicator()))
           else if (_error != null)
@@ -87,6 +92,8 @@ class _ReportsTabState extends State<ReportsTab> {
                 title: 'Aucun rapport',
                 text: l.noReports,
                 icon: Icons.assignment_outlined,
+                illustrationAsset: AppAssets.bannerWellness,
+                showIconBadge: false,
               ),
             )
           else
@@ -94,23 +101,36 @@ class _ReportsTabState extends State<ReportsTab> {
               (r) => Padding(
                 padding: const EdgeInsets.only(bottom: 12),
                 child: ClinovaModernCard(
-                  child: Column(
+                  child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        r.reportType,
-                        style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16, height: 1.25),
+                      const ClinovaListTileThumbnail(
+                        assetPath: AppAssets.illustrationDocuments,
+                        width: 70,
+                        height: 70,
                       ),
-                      const SizedBox(height: 10),
-                      if (r.createdAt != null)
-                        ClinovaPill(
-                          text: ClinovaFormatters.formatIsoDateTime(context, r.createdAt),
-                          variant: ClinovaPillVariant.muted,
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              r.reportType,
+                              style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16, height: 1.25),
+                            ),
+                            const SizedBox(height: 10),
+                            if (r.createdAt != null)
+                              ClinovaPill(
+                                text: ClinovaFormatters.formatIsoDateTime(context, r.createdAt),
+                                variant: ClinovaPillVariant.muted,
+                              ),
+                            if (r.content != null && r.content!.trim().isNotEmpty) ...[
+                              const SizedBox(height: 12),
+                              Text(r.content!, style: const TextStyle(height: 1.45)),
+                            ],
+                          ],
                         ),
-                      if (r.content != null && r.content!.trim().isNotEmpty) ...[
-                        const SizedBox(height: 12),
-                        Text(r.content!, style: const TextStyle(height: 1.45)),
-                      ],
+                      ),
                     ],
                   ),
                 ),

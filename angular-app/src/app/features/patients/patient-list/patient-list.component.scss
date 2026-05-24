@@ -1,4 +1,93 @@
 .patient-list-page {
+  .staff-patient-cards {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .staff-patient-card {
+    padding: 16px;
+    border-radius: var(--mh-radius-xl, 22px);
+  }
+
+  .staff-patient-card__head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+
+  .staff-patient-card__avatar {
+    width: 48px;
+    height: 48px;
+    border-radius: 14px;
+    object-fit: cover;
+    flex-shrink: 0;
+  }
+
+  .staff-patient-card__initial {
+    width: 48px;
+    height: 48px;
+    border-radius: 14px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 900;
+    color: #fff;
+    background: linear-gradient(135deg, var(--primary), var(--violet));
+    flex-shrink: 0;
+  }
+
+  .staff-patient-card__name {
+    font-weight: 800;
+    font-size: 1.05rem;
+    color: var(--text);
+    text-decoration: none;
+    letter-spacing: -0.02em;
+  }
+
+  .staff-patient-card__meta {
+    font-size: 0.82rem;
+    color: var(--text-muted);
+    font-weight: 600;
+    margin-top: 2px;
+  }
+
+  .staff-patient-card__pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+
+  .staff-patient-card__phone {
+    margin-bottom: 12px;
+  }
+
+  .staff-patient-card__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .min-touch {
+    min-height: 48px;
+    padding-left: 16px;
+    padding-right: 16px;
+    font-weight: 700;
+  }
+
+  @media (max-width: 767.98px) {
+    :host ::ng-deep .clin-page-head {
+      flex-direction: column;
+      align-items: stretch;
+    }
+    :host ::ng-deep .clin-page-head__actions {
+      margin-inline-start: 0;
+      width: 100%;
+    }
+  }
+
   .page-head {
     display: flex;
     align-items: flex-end;

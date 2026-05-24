@@ -55,7 +55,7 @@ export class RegisterComponent {
         this.loading = false;
         if (res.success && res.user) {
           const role = res.user.role;
-          if (role === 'Patient') this.router.navigate(['/patient-use-mobile']);
+          if (role === 'Patient') this.router.navigate(['/patient/dashboard']);
           else if (role === 'Admin') this.router.navigate(['/admin/dashboard']);
           else if (role === 'Doctor') this.router.navigate(['/doctor/dashboard']);
           else if (role === 'Laboratory') this.router.navigate(['/lab/dashboard']);

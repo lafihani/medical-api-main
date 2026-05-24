@@ -23,6 +23,8 @@ class User extends Authenticatable implements JWTSubject
         'email',
         'password',
         'role',
+        /** Spécialité médicale (rôle Doctor uniquement ; nullable pour les autres rôles). */
+        'specialty',
         'locale',
         'profile_photo_path',
     ];
@@ -72,9 +74,9 @@ class User extends Authenticatable implements JWTSubject
     /**
      * Check if user has a specific role
      */
-    public function hasRole($role)
+    public function hasRole($role): bool
     {
-        return $this->role === $role;
+        return strcasecmp((string) $this->role, (string) $role) === 0;
     }
 
     /**

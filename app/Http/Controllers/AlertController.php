@@ -64,6 +64,18 @@ class AlertController extends Controller
             }
 
             $alerts = $query->orderBy('created_at', 'desc')->get();
+        } elseif ($user->isNurse() || $user->isAccountant() || $user->isSecretary()) {
+            $query = Alert::with(['patient.user', 'assignedDoctor:id,name,username'])
+                ->where('indicator_type', 'not like', 'lab_rdv_%');
+
+            if ($request->has('patient_id')) {
+                $query->where('patient_id', $request->patient_id);
+            }
+            if ($statusFilter !== null) {
+                $query->where('status', $statusFilter);
+            }
+
+            $alerts = $query->orderBy('created_at', 'desc')->get();
         } elseif ($user->isPatient()) {
             $patient = Patient::where('user_id', $user->id)->first();
             if ($patient) {
@@ -143,6 +155,20 @@ class AlertController extends Controller
             ]);
         }
 
+        if ($user->isNurse() || $user->isAccountant() || $user->isSecretary()) {
+            if (str_starts_with((string) $alert->indicator_type, 'lab_rdv_')) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Unauthorized',
+                ], 403);
+            }
+
+            return response()->json([
+                'success' => true,
+                'data' => $alert,
+            ]);
+        }
+
         $patient = Patient::where('user_id', $user->id)->first();
         if ($patient && (int) $alert->patient_id === (int) $patient->id) {
             return response()->json([
@@ -174,6 +200,7 @@ class AlertController extends Controller
 
         $canAck = $user->isAdmin()
             || ($user->isDoctor() && (int) $alert->assigned_doctor_id === (int) $user->id)
+            || ($user->isNurse() && ! str_starts_with((string) $alert->indicator_type, 'lab_rdv_'))
             || ($user->isLaboratory() && str_starts_with((string) $alert->indicator_type, 'lab_rdv_'))
             || ($alert->patient->user_id === $user->id);
 

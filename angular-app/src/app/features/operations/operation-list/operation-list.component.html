@@ -1,49 +1,74 @@
-<div class="container-fluid">
-  <div class="page-head">
-    <div>
-      <h1 class="page-title">Opérations</h1>
-      <div class="page-subtitle">Historique des interventions et actes</div>
-    </div>
-  </div>
+<div class="mh-page staff-view-page px-2 px-md-3 pb-4">
+  <app-clin-page-head
+    [title]="'STAFF.OPERATIONS_TITLE' | translate"
+    [subtitle]="'STAFF.OPERATIONS_SUB' | translate"
+    icon="bi-calendar2-heart-fill"
+  />
 
   @if (error) {
-    <div class="alert alert-danger">{{ error }}</div>
+    <div class="mh-state mh-state--error mb-3">
+      <div class="mh-state__icon" aria-hidden="true"><i class="bi bi-exclamation-triangle-fill"></i></div>
+      <p class="mh-state__title">{{ 'COMMON.ERROR' | translate }}</p>
+      <p class="mh-state__hint">{{ error }}</p>
+    </div>
   }
+
   @if (loading) {
-    <div class="card card-modern">
-      <div class="card-body text-center py-5">
-        <div class="spinner-border text-primary" role="status"></div>
-        <p class="mt-2 text-muted mb-0">Chargement…</p>
-      </div>
+    <div class="mh-state mh-state--loading py-5" role="status">
+      <div class="spinner-border text-primary" aria-hidden="true"></div>
+      <p class="mh-state__title mb-0">{{ 'STAFF.OPERATIONS_LOADING' | translate }}</p>
     </div>
   } @else if (operations.length === 0) {
-    <div class="card card-modern">
-      <div class="card-body empty-state">
-        <div class="empty-icon"><i class="bi bi-activity"></i></div>
-        <div class="empty-title">Aucune opération</div>
-        <div class="empty-text">Les opérations apparaîtront ici.</div>
-      </div>
+    <div class="mh-state mh-state--empty mh-card p-4">
+      <div class="mh-state__icon" aria-hidden="true"><i class="bi bi-activity"></i></div>
+      <p class="mh-state__title">{{ 'STAFF.OPERATIONS_EMPTY' | translate }}</p>
+      <p class="mh-state__hint">{{ 'STAFF.OPERATIONS_EMPTY_HINT' | translate }}</p>
     </div>
   } @else {
-    <div class="card card-modern overflow-hidden">
+    <div class="d-md-none staff-op-cards">
+      @for (op of operations; track op.id) {
+        <article class="staff-op-card mh-card p-3">
+          <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+            <span class="pill pill--muted">{{ op.operation_type }}</span>
+            <span class="small text-muted">{{ op.operation_date | date: 'shortDate' }}</span>
+          </div>
+          <div class="small mb-1">
+            <span class="text-muted">{{ 'MENU.PATIENT' | translate }}:</span>
+            <a [routerLink]="['/', portal.seg(), 'patients', op.patient_id]" class="fw-semibold text-decoration-none ms-1">{{
+              op.patient?.user?.name ?? ('#' + op.patient_id)
+            }}</a>
+          </div>
+          <div class="small text-muted mb-2">
+            <i class="bi bi-person-badge me-1"></i>{{ op.doctor?.name ?? '—' }}
+          </div>
+          @if (op.notes) {
+            <p class="small mb-0 text-body-secondary">{{ op.notes }}</p>
+          }
+        </article>
+      }
+    </div>
+
+    <div class="d-none d-md-block card card-modern overflow-hidden">
       <div class="table-responsive">
-        <table class="table table-hover mb-0">
-          <thead class="table-light">
+        <table class="table table-hover table-modern mb-0">
+          <thead>
             <tr>
-              <th>Type</th>
-              <th>Date</th>
-              <th>Patient</th>
-              <th>Médecin</th>
-              <th>Notes</th>
+              <th>{{ 'STAFF.OPERATIONS_TYPE' | translate }}</th>
+              <th>{{ 'STAFF.OPERATIONS_DATE' | translate }}</th>
+              <th>{{ 'MENU.PATIENT' | translate }}</th>
+              <th>{{ 'DASHBOARD.DOCTOR' | translate }}</th>
+              <th>{{ 'STAFF.OPERATIONS_NOTES' | translate }}</th>
             </tr>
           </thead>
           <tbody>
             @for (op of operations; track op.id) {
               <tr>
                 <td><span class="pill pill--muted">{{ op.operation_type }}</span></td>
-                <td>{{ op.operation_date | date : 'shortDate' }}</td>
+                <td>{{ op.operation_date | date: 'shortDate' }}</td>
                 <td>
-                  <a [routerLink]="['/patients', op.patient_id]" class="text-primary text-decoration-none">{{ op.patient?.user?.name ?? 'Patient #' + op.patient_id }}</a>
+                  <a [routerLink]="['/', portal.seg(), 'patients', op.patient_id]" class="text-primary text-decoration-none">{{
+                    op.patient?.user?.name ?? ('Patient #' + op.patient_id)
+                  }}</a>
                 </td>
                 <td>{{ op.doctor?.name ?? '—' }}</td>
                 <td class="text-muted">{{ op.notes ?? '—' }}</td>

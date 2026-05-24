@@ -10,6 +10,8 @@ import 'patient_more_tab.dart';
 import '../services/api_service.dart';
 import '../theme/app_theme.dart';
 import 'login_screen.dart';
+import '../widgets/assistant_clinova_fab.dart';
+import '../widgets/clinova_mobile_bottom_nav.dart';
 
 class PatientHomeScreen extends StatefulWidget {
   final int patientId;
@@ -53,7 +55,7 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
               children: [
                 Container(
                   width: double.infinity,
-                  padding: const EdgeInsets.fromLTRB(20, 14, 12, 18),
+                  padding: const EdgeInsets.fromLTRB(16, 14, 8, 18),
                   decoration: BoxDecoration(
                     gradient: AppTheme.heroGradient,
                     boxShadow: [
@@ -115,15 +117,24 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
                   ),
                 ),
                 Expanded(
-                  child: IndexedStack(
-                    index: _currentIndex,
+                  child: Stack(
                     children: [
-                      PatientDossierTab(patientId: widget.patientId),
-                      FinanceTab(patientId: widget.patientId),
-                      AppointmentsTab(patientId: widget.patientId),
-                      ReportsTab(patientId: widget.patientId),
-                      SuiviTab(patientId: widget.patientId),
-                      PatientMoreTab(patientId: widget.patientId),
+                      IndexedStack(
+                        index: _currentIndex,
+                        children: [
+                          PatientDossierTab(patientId: widget.patientId),
+                          FinanceTab(patientId: widget.patientId),
+                          AppointmentsTab(patientId: widget.patientId),
+                          ReportsTab(patientId: widget.patientId),
+                          SuiviTab(patientId: widget.patientId),
+                          PatientMoreTab(patientId: widget.patientId),
+                        ],
+                      ),
+                      const Positioned(
+                        right: 16,
+                        bottom: 20,
+                        child: AssistantClinovaFab(),
+                      ),
                     ],
                   ),
                 ),
@@ -131,39 +142,13 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
             ),
           ),
         ),
-        bottomNavigationBar: Theme(
-          data: Theme.of(context).copyWith(
-            navigationBarTheme: NavigationBarThemeData(
-              height: 68,
-              labelTextStyle: WidgetStateProperty.resolveWith((states) {
-                final base = Theme.of(context).textTheme.labelSmall;
-                if (states.contains(WidgetState.selected)) {
-                  return base?.copyWith(fontSize: 11, fontWeight: FontWeight.w700, color: AppTheme.primary);
-                }
-                return base?.copyWith(fontSize: 10.5, fontWeight: FontWeight.w500, color: AppTheme.textMuted);
-              }),
-              iconTheme: WidgetStateProperty.resolveWith((states) {
-                if (states.contains(WidgetState.selected)) {
-                  return const IconThemeData(size: 24, color: AppTheme.primary);
-                }
-                return IconThemeData(size: 23, color: AppTheme.textMuted.withValues(alpha: 0.9));
-              }),
-            ),
-          ),
-          child: NavigationBar(
-            selectedIndex: _currentIndex,
-            onDestinationSelected: (i) => setState(() => _currentIndex = i),
-            labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-            indicatorColor: AppTheme.primaryLight.withValues(alpha: 0.85),
-            destinations: [
-              for (final d in destinations)
-                NavigationDestination(
-                  icon: Icon(d.icon),
-                  selectedIcon: Icon(d.iconSelected),
-                  label: d.label,
-                ),
-            ],
-          ),
+        bottomNavigationBar: ClinovaMobileBottomNav(
+          currentIndex: _currentIndex,
+          onSelect: (i) => setState(() => _currentIndex = i),
+          items: [
+            for (final d in destinations)
+              ClinovaMobileNavItem(label: d.label, icon: d.icon, iconSelected: d.iconSelected),
+          ],
         ),
       ),
     );

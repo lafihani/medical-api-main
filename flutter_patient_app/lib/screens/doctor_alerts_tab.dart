@@ -3,10 +3,18 @@ import '../models/alert_model.dart';
 import '../services/api_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/clinova_ui.dart';
+import '../config/app_assets.dart';
 import 'patient_detail_screen.dart';
 
 class DoctorAlertsTab extends StatefulWidget {
-  const DoctorAlertsTab({super.key});
+  final bool staffTabActive;
+  final int staffHomeRefreshNonce;
+
+  const DoctorAlertsTab({
+    super.key,
+    this.staffTabActive = false,
+    this.staffHomeRefreshNonce = 0,
+  });
 
   @override
   State<DoctorAlertsTab> createState() => _DoctorAlertsTabState();
@@ -33,6 +41,14 @@ class _DoctorAlertsTabState extends State<DoctorAlertsTab> with WidgetsBindingOb
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) _load();
+  }
+
+  @override
+  void didUpdateWidget(DoctorAlertsTab oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.staffTabActive && widget.staffHomeRefreshNonce != oldWidget.staffHomeRefreshNonce) {
+      _load();
+    }
   }
 
   Future<void> _load() async {
@@ -88,6 +104,12 @@ class _DoctorAlertsTabState extends State<DoctorAlertsTab> with WidgetsBindingOb
             subtitle: 'Événements à traiter (suivi patient)',
             icon: Icons.warning_amber_rounded,
           ),
+          const SizedBox(height: 12),
+          const ClinovaIllustrationBanner(
+            assetPath: AppAssets.illustrationCareTeam,
+            height: 88,
+            semanticLabel: 'Alertes',
+          ),
           const SizedBox(height: 16),
           if (_loading)
             const Center(child: Padding(padding: EdgeInsets.all(24), child: CircularProgressIndicator()))
@@ -107,6 +129,8 @@ class _DoctorAlertsTabState extends State<DoctorAlertsTab> with WidgetsBindingOb
                 title: 'Aucune alerte',
                 text: 'Tout est calme.',
                 icon: Icons.notifications_none_rounded,
+                illustrationAsset: AppAssets.bannerDoctor,
+                showIconBadge: false,
               ),
             )
           else
@@ -117,7 +141,7 @@ class _DoctorAlertsTabState extends State<DoctorAlertsTab> with WidgetsBindingOb
               return Padding(
                 padding: const EdgeInsets.only(bottom: 12),
                 child: InkWell(
-                  borderRadius: BorderRadius.circular(AppTheme.radiusXl),
+                  borderRadius: BorderRadius.circular(20),
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute(builder: (_) => PatientDetailScreen(patientId: a.patientId)),
                   ),

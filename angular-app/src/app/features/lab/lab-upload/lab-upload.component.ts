@@ -23,6 +23,8 @@ export class LabUploadComponent implements OnInit {
   patientId: number | null = null;
   title = '';
   file: File | null = null;
+  /** Destinataire de la notification (le PDF reste dans le dossier patient). */
+  notifyTo: 'patient' | 'doctor' = 'patient';
   loading = false;
   loadingList = true;
   error = '';
@@ -60,7 +62,7 @@ export class LabUploadComponent implements OnInit {
       return;
     }
     this.loading = true;
-    this.api.uploadLabDocument(this.patientId, this.title.trim(), this.file).subscribe({
+    this.api.uploadLabDocument(this.patientId, this.title.trim(), this.file, this.notifyTo).subscribe({
       next: () => {
         this.router.navigate([this.portal.prefix(), 'documents']);
       },

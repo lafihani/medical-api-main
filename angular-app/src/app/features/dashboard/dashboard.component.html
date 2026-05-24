@@ -1,83 +1,184 @@
-<div class="container-fluid dashboard-page">
-  <div class="dashboard-header">
-    <div class="dashboard-header-main">
-      <div>
-        <h1 class="dashboard-title">{{ 'Clinova' | translate }}</h1>
-        <p class="dashboard-subtitle">{{ 'WELCOME' | translate }}, {{ auth.user()?.name ?? auth.user()?.username }}</p>
+<div class="container-fluid dashboard-page staff-view-page px-2 px-md-3 pb-4">
+  <!-- Bandeau principal : illustration + titre + actions -->
+  <section class="dashboard-hero dashboard-hero--photo" aria-label="Tableau de bord Clinova">
+    <div class="dashboard-hero__media">
+      <img
+        [src]="dashImages.hero"
+        (error)="onDashImageError($event, 'hero')"
+        alt=""
+        width="1600"
+        height="640"
+        sizes="(max-width: 768px) 100vw, min(1200px, 92vw)"
+        decoding="async"
+        fetchpriority="high"
+        class="dashboard-hero__photo"
+      />
+    </div>
+    <div class="dashboard-hero__dots" aria-hidden="true"></div>
+    <div class="dashboard-hero__shade" aria-hidden="true"></div>
+    <div class="dashboard-hero__inner">
+      <div class="dashboard-hero__text">
+        @if (auth.isAdmin()) {
+          <span class="dashboard-hero__badge">{{ 'Administration' | translate }}</span>
+        }
+        <h1 class="dashboard-hero__title">{{ 'Clinova' | translate }}</h1>
+        <p class="dashboard-hero__welcome">{{ 'WELCOME' | translate }}, {{ auth.user()?.name ?? auth.user()?.username }}</p>
+        <p class="dashboard-hero__tagline">{{ 'Une vision synthétique de votre établissement : dossiers patients, équipe et planning.' | translate }}</p>
       </div>
-      <div class="dashboard-header-actions">
-        <a [routerLink]="['/', portal.seg(), 'patients']" class="btn btn-sm btn-primary">
-          <i class="bi bi-people-fill me-2"></i>{{ 'PATIENT_LIST' | translate }}
+      <div class="dashboard-hero__actions">
+        @if (auth.isAdmin()) {
+          <a [routerLink]="['/admin/payments']" class="btn btn-sm btn-light shadow-sm fw-semibold">
+            <i class="bi bi-cash-coin me-2"></i>{{ 'Paiements caisse' | translate }}
+          </a>
+        }
+        <a [routerLink]="['/', portal.seg(), 'patients']" class="btn btn-sm btn-light shadow-sm fw-semibold">
+          <i class="bi bi-people-fill me-2"></i>{{ 'Liste des patients' | translate }}
         </a>
-        <a [routerLink]="['/', portal.seg(), 'notifications']" class="btn btn-sm btn-outline-primary">
-          <i class="bi bi-bell-fill me-2"></i>{{ 'NOTIFICATIONS' | translate }}
+        <a [routerLink]="['/', portal.seg(), 'notifications']" class="btn btn-sm btn-outline-light fw-semibold">
+          <i class="bi bi-bell-fill me-2"></i>{{ 'Notifications équipe' | translate }}
         </a>
       </div>
     </div>
-  </div>
+  </section>
 
   @if (loading) {
-    <div class="text-center py-5">
-      <div class="spinner-border text-primary" role="status"></div>
-      <p class="mt-2 text-muted">{{ 'LOADING_STATS' | translate }}</p>
+    <div class="mh-state mh-state--loading py-5" role="status">
+      <div class="spinner-border text-primary" aria-hidden="true"></div>
+      <p class="mh-state__title mb-0">{{ 'Chargement des statistiques...' | translate }}</p>
     </div>
   } @else {
     @if (auth.isAdmin() || auth.isDoctor()) {
       <div class="row g-3 mb-4">
         <div class="col-12 col-sm-6 col-xl-3">
           <a [routerLink]="['/', portal.seg(), 'patients']" class="dash-widget dash-widget--patients">
-            <div class="dash-widget-top">
-              <div class="dash-widget-icon"><i class="bi bi-people-fill"></i></div>
-              <span class="dash-widget-chip">+3.5%</span>
-            </div>
-            <div class="dash-widget-value">{{ stats.patients }}</div>
-            <div class="dash-widget-label">{{ 'TOTAL_PATIENTS' | translate }}</div>
-            <div class="dash-widget-spark">
-              <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+            <div class="dash-widget__shell">
+              <div class="dash-widget__main">
+                <div class="dash-widget-top">
+                  <div class="dash-widget-icon"><i class="bi bi-people-fill"></i></div>
+                  <span class="dash-widget-chip">+3.5%</span>
+                </div>
+                <div class="dash-widget-value">{{ stats.patients }}</div>
+                <div class="dash-widget-label">{{ 'Total patients' | translate }}</div>
+                <div class="dash-widget-spark">
+                  <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+                </div>
+              </div>
+              <div class="dash-widget__figure dash-widget__figure--photo" aria-hidden="true">
+                <img [src]="dashImages.patients" (error)="onDashImageError($event, 'patients')" alt="" loading="lazy" width="112" height="112" sizes="(max-width: 576px) 28vw, 112px" />
+              </div>
             </div>
           </a>
         </div>
 
         <div class="col-12 col-sm-6 col-xl-3">
           <a [routerLink]="['/', portal.seg(), 'doctors']" class="dash-widget dash-widget--doctors">
-            <div class="dash-widget-top">
-              <div class="dash-widget-icon"><i class="bi bi-person-badge-fill"></i></div>
-              <span class="dash-widget-chip">+5.3%</span>
-            </div>
-            <div class="dash-widget-value">{{ stats.doctors }}</div>
-            <div class="dash-widget-label">{{ 'TOTAL_DOCTORS' | translate }}</div>
-            <div class="dash-widget-spark">
-              <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+            <div class="dash-widget__shell">
+              <div class="dash-widget__main">
+                <div class="dash-widget-top">
+                  <div class="dash-widget-icon"><i class="bi bi-person-badge-fill"></i></div>
+                  <span class="dash-widget-chip">+5.3%</span>
+                </div>
+                <div class="dash-widget-value">{{ stats.doctors }}</div>
+                <div class="dash-widget-label">{{ 'Total médecins' | translate }}</div>
+                <div class="dash-widget-spark">
+                  <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+                </div>
+              </div>
+              <div class="dash-widget__figure dash-widget__figure--photo" aria-hidden="true">
+                <img [src]="dashImages.doctors" (error)="onDashImageError($event, 'doctors')" alt="" loading="lazy" width="112" height="112" sizes="(max-width: 576px) 28vw, 112px" />
+              </div>
             </div>
           </a>
         </div>
 
         <div class="col-12 col-sm-6 col-xl-3">
           <a [routerLink]="['/', portal.seg(), 'operations']" class="dash-widget dash-widget--appointments">
-            <div class="dash-widget-top">
-              <div class="dash-widget-icon"><i class="bi bi-calendar-check-fill"></i></div>
-              <span class="dash-widget-chip">+2.0%</span>
-            </div>
-            <div class="dash-widget-value">{{ stats.appointments }}</div>
-            <div class="dash-widget-label">{{ 'APPOINTMENTS' | translate }}</div>
-            <div class="dash-widget-spark">
-              <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+            <div class="dash-widget__shell">
+              <div class="dash-widget__main">
+                <div class="dash-widget-top">
+                  <div class="dash-widget-icon"><i class="bi bi-calendar-check-fill"></i></div>
+                  <span class="dash-widget-chip">+2.0%</span>
+                </div>
+                <div class="dash-widget-value">{{ stats.appointments }}</div>
+                <div class="dash-widget-label">{{ 'Rendez-vous' | translate }}</div>
+                <div class="dash-widget-spark">
+                  <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+                </div>
+              </div>
+              <div class="dash-widget__figure dash-widget__figure--photo" aria-hidden="true">
+                <img [src]="dashImages.appointments" (error)="onDashImageError($event, 'appointments')" alt="" loading="lazy" width="112" height="112" sizes="(max-width: 576px) 28vw, 112px" />
+              </div>
             </div>
           </a>
         </div>
 
         <div class="col-12 col-sm-6 col-xl-3">
           <a [routerLink]="['/', portal.seg(), 'notifications']" class="dash-widget dash-widget--alerts">
-            <div class="dash-widget-top">
-              <div class="dash-widget-icon"><i class="bi bi-bell-fill"></i></div>
-              <span class="dash-widget-chip dash-widget-chip--danger">Urgent</span>
-            </div>
-            <div class="dash-widget-value">{{ stats.alerts }}</div>
-            <div class="dash-widget-label">{{ 'ALERTS' | translate }}</div>
-            <div class="dash-widget-spark">
-              <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+            <div class="dash-widget__shell">
+              <div class="dash-widget__main">
+                <div class="dash-widget-top">
+                  <div class="dash-widget-icon"><i class="bi bi-bell-fill"></i></div>
+                  <span class="dash-widget-chip dash-widget-chip--danger">Urgent</span>
+                </div>
+                <div class="dash-widget-value">{{ stats.alerts }}</div>
+                <div class="dash-widget-label">{{ 'Alertes' | translate }}</div>
+                <div class="dash-widget-spark">
+                  <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+                </div>
+              </div>
+              <div class="dash-widget__figure dash-widget__figure--photo" aria-hidden="true">
+                <img [src]="dashImages.alerts" (error)="onDashImageError($event, 'alerts')" alt="" loading="lazy" width="112" height="112" sizes="(max-width: 576px) 28vw, 112px" />
+              </div>
             </div>
           </a>
+        </div>
+      </div>
+
+      <div class="dashboard-showcase mb-4">
+        <div class="dashboard-showcase__row rounded-4 overflow-hidden shadow-sm">
+          <div class="dashboard-showcase__visual">
+            <img
+              [src]="dashImages.sectionQuality"
+              (error)="onDashImageError($event, 'sectionQuality')"
+              alt=""
+              loading="lazy"
+              width="800"
+              height="560"
+              sizes="(max-width: 991px) 100vw, 50vw"
+            />
+          </div>
+          <div class="dashboard-showcase__content dashboard-showcase__content--slate">
+            <h3 class="dashboard-showcase__title">{{ 'Performance et conformité' | translate }}</h3>
+            <p class="dashboard-showcase__lead">{{ 'Gardez les opérations cliniques alignées sur vos indicateurs et vos exigences de gouvernance, au même endroit.' | translate }}</p>
+            <ul class="dashboard-showcase__bullets">
+              <li><i class="bi bi-shield-check" aria-hidden="true"></i>{{ 'Et accès sécurisé et traceable pour les données sensibles.' | translate }}</li>
+              <li><i class="bi bi-graph-up-arrow" aria-hidden="true"></i>{{ 'Tendances et volumes visibles à un coup d’œil pour de meilleures décisions.' | translate }}</li>
+              <li><i class="bi bi-people" aria-hidden="true"></i>{{ 'Traçabilité et coordination des soins entre médecins, infirmiers et administratifs.' | translate }}</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="dashboard-showcase__row dashboard-showcase__row--reverse rounded-4 overflow-hidden shadow-sm mt-4">
+          <div class="dashboard-showcase__visual">
+            <img
+              [src]="dashImages.sectionCare"
+              (error)="onDashImageError($event, 'sectionCare')"
+              alt=""
+              loading="lazy"
+              width="800"
+              height="560"
+              sizes="(max-width: 991px) 100vw, 50vw"
+            />
+          </div>
+          <div class="dashboard-showcase__content dashboard-showcase__content--teal">
+            <h3 class="dashboard-showcase__title">{{ 'Planification centrée sur le patient' | translate }}</h3>
+            <p class="dashboard-showcase__lead">{{ 'Optimiser le flux des patients et allouer les ressources de manière optimale avec une visibilité en temps réel et des outils de planification.' | translate }}</p>
+            <ul class="dashboard-showcase__bullets">
+              <li><i class="bi bi-heart-pulse" aria-hidden="true"></i>{{ 'Vision claire du statut patient et des priorités cliniques.' | translate }}</li>
+              <li><i class="bi bi-calendar2-week" aria-hidden="true"></i>{{ 'Des outils de planification adaptés au rythme de votre établissement.' | translate }}</li>
+              <li><i class="bi bi-bell" aria-hidden="true"></i>{{ 'Notifications qui synchronisent les équipes en temps réel.' | translate }}</li>
+            </ul>
+          </div>
         </div>
       </div>
     }
@@ -85,11 +186,11 @@
     @if (auth.isDoctor() && doctorInbox.length > 0) {
       <div class="card card-modern mb-4 border-start border-primary border-4 shadow-sm">
         <div class="card-header-modern d-flex flex-wrap align-items-center justify-content-between gap-2 py-3">
-          <h2 class="card-title-modern mb-0"><i class="bi bi-bell-fill me-2"></i>Notifications équipe</h2>
-          <a [routerLink]="['/', portal.seg(), 'notifications']" class="btn btn-sm btn-outline-primary">Tout voir</a>
+          <h2 class="card-title-modern mb-0"><i class="bi bi-bell-fill me-2"></i>{{ 'Notifications équipe' | translate }}</h2>
+          <a [routerLink]="['/', portal.seg(), 'notifications']" class="btn btn-sm btn-outline-primary rounded-pill dash-touch">{{ 'Voir tout' | translate }}</a>
         </div>
         <div class="list-group list-group-flush">
-          @for (n of doctorInbox; track n.id) {
+          @for (n of doctorInbox; track n.id) { 
             <div class="list-group-item d-flex flex-column flex-md-row gap-2 gap-md-3 align-items-md-start py-3">
               <div class="flex-grow-1">
                 <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
@@ -105,7 +206,7 @@
                   <p class="mb-0 small text-muted" style="white-space: pre-line">{{ n.body }}</p>
                 }
                 @if (n.patient_id) {
-                  <a [routerLink]="['/', portal.seg(), 'patients', n.patient_id]" class="btn btn-sm btn-primary mt-2">Ouvrir la fiche patient</a>
+                  <a [routerLink]="['/', portal.seg(), 'patients', n.patient_id]" class="btn btn-sm btn-primary mt-2 rounded-pill dash-touch">{{ 'Ouvrir le dossier patient' | translate }}</a>
                 }
               </div>
               <span class="text-muted small text-nowrap">{{ n.created_at | date: 'short' }}</span>
@@ -118,8 +219,8 @@
     @if (auth.isNurse() && nurseInbox.length > 0) {
       <div class="card card-modern mb-4 border-start border-primary border-4 shadow-sm">
         <div class="card-header-modern d-flex flex-wrap align-items-center justify-content-between gap-2 py-3">
-          <h2 class="card-title-modern mb-0"><i class="bi bi-bell-fill me-2"></i>Notifications équipe</h2>
-          <a [routerLink]="['/', portal.seg(), 'notifications']" class="btn btn-sm btn-outline-primary">Tout voir</a>
+          <h2 class="card-title-modern mb-0"><i class="bi bi-bell-fill me-2"></i>{{ 'Notifications équipe' | translate }}</h2>
+          <a [routerLink]="['/', portal.seg(), 'notifications']" class="btn btn-sm btn-outline-primary rounded-pill dash-touch">{{ 'NURSE.SEE_ALL' | translate }}</a>
         </div>
         <div class="list-group list-group-flush">
           @for (n of nurseInbox; track n.id) {
@@ -138,7 +239,7 @@
                   <p class="mb-0 small text-muted" style="white-space: pre-line">{{ n.body }}</p>
                 }
                 @if (n.patient_id) {
-                  <a [routerLink]="['/', portal.seg(), 'patients', n.patient_id]" class="btn btn-sm btn-primary mt-2">Ouvrir la fiche patient</a>
+                  <a [routerLink]="['/', portal.seg(), 'patients', n.patient_id]" class="btn btn-sm btn-primary mt-2 rounded-pill dash-touch">{{ 'NURSE.OPEN_RECORD' | translate }}</a>
                 }
               </div>
               <span class="text-muted small text-nowrap">{{ n.created_at | date: 'short' }}</span>
@@ -222,16 +323,21 @@
       <div class="col-12 col-xl-8">
         <div class="card card-modern h-100">
           <div class="card-header-modern">
-            <h2 class="card-title-modern"><i class="bi bi-graph-up me-2"></i>{{ 'CHART_CONSULTATIONS' | translate }}</h2>
-            <span class="text-muted small">{{ 'CHART_LAST_DAYS' | translate }}</span>
+            <h2 class="card-title-modern"><i class="bi bi-graph-up me-2"></i>{{ 'Graphique des consultations' | translate }}</h2>
+            <span class="text-muted small">{{ '30 derniers jours' | translate }}</span>
           </div>
           <div class="card-body">
             @if (chartLoading) {
-              <div class="chart-placeholder text-center py-5">
-                <div class="spinner-border spinner-border-sm text-primary" role="status"></div>
+              <div class="mh-state mh-state--loading chart-placeholder py-4" role="status">
+                <div class="spinner-border text-primary" aria-hidden="true"></div>
+                <p class="mh-state__title mb-0">{{ 'Chargement du graphique...' | translate }}</p>
               </div>
             } @else if (chartLabels.length === 0) {
-              <div class="chart-placeholder text-center py-5 text-muted">{{ 'COMMON.NO_DATA' | translate }}</div>
+              <div class="mh-state mh-state--empty chart-placeholder py-4">
+                <div class="mh-state__icon" aria-hidden="true"><i class="bi bi-graph-up"></i></div>
+                <p class="mh-state__title mb-0">{{ 'Aucune donnée disponible' | translate }}</p>
+                <p class="mh-state__hint mb-0">{{ '30 derniers jours' | translate }}</p>
+              </div>
             } @else {
               <div class="chart-bars">
                 @for (i of chartLabels; track $index) {
@@ -255,17 +361,17 @@
       <div class="col-12 col-xl-4">
         <div class="card card-modern h-100">
           <div class="card-header-modern">
-            <h2 class="card-title-modern"><i class="bi bi-lightning-fill me-2"></i>{{ 'QUICK_ACCESS' | translate }}</h2>
+            <h2 class="card-title-modern"><i class="bi bi-lightning-fill me-2"></i>{{ 'Accès rapide' | translate }}</h2>
           </div>
           <div class="card-body">
             @if (auth.isDoctor()) {
               <div class="mb-3 p-3 border rounded bg-light bg-opacity-50">
-                <div class="fw-semibold mb-2">Disponibilité</div>
-                <div class="btn-group btn-group-sm" role="group" aria-label="Disponibilité médecin">
-                  <button type="button" class="btn btn-outline-success" [class.active]="availability==='available'" (click)="setAvailability('available')" [disabled]="availabilityLoading">Disponible</button>
-                  <button type="button" class="btn btn-outline-warning" [class.active]="availability==='busy'" (click)="setAvailability('busy')" [disabled]="availabilityLoading">Occupé</button>
-                  <button type="button" class="btn btn-outline-primary" [class.active]="availability==='on_call'" (click)="setAvailability('on_call')" [disabled]="availabilityLoading">De garde</button>
-                  <button type="button" class="btn btn-outline-secondary" [class.active]="availability==='offline'" (click)="setAvailability('offline')" [disabled]="availabilityLoading">Hors ligne</button>
+    <div class="fw-semibold mb-2">{{ 'Disponibilité' | translate }}</div>
+                <div class="d-flex flex-wrap gap-2 doctor-availability-bar" role="group" [attr.aria-label]="'Statut de disponibilité' | translate">
+                  <button type="button" class="btn btn-outline-success rounded-pill dash-touch-flex" [class.active]="availability==='available'" (click)="setAvailability('available')" [disabled]="availabilityLoading">{{ 'Disponible' | translate }}</button>
+                  <button type="button" class="btn btn-outline-warning rounded-pill dash-touch-flex" [class.active]="availability==='busy'" (click)="setAvailability('busy')" [disabled]="availabilityLoading">{{ 'Occupé' | translate }}</button>
+                  <button type="button" class="btn btn-outline-primary rounded-pill dash-touch-flex" [class.active]="availability==='on_call'" (click)="setAvailability('on_call')" [disabled]="availabilityLoading">{{ 'En appel' | translate }}</button>
+                  <button type="button" class="btn btn-outline-secondary rounded-pill dash-touch-flex" [class.active]="availability==='offline'" (click)="setAvailability('offline')" [disabled]="availabilityLoading">{{ 'Hors ligne' | translate }}</button>
                 </div>
               </div>
             }
@@ -276,22 +382,22 @@
               @if (auth.isAdmin()) {
                 <a [routerLink]="['/', portal.seg(), 'patients', 'new']" class="quick-link">
                   <i class="bi bi-person-plus-fill"></i>
-                  <span>{{ 'NEW_PATIENT' | translate }}</span>
+                  <span>{{ 'Ajouter un patient' | translate }}</span>
                 </a>
               }
               <a [routerLink]="['/', portal.seg(), 'patients']" class="quick-link">
                 <i class="bi bi-people-fill"></i>
-                <span>{{ 'PATIENT_LIST' | translate }}</span>
+                <span>{{ 'Liste des patients' | translate }}</span>
               </a>
               @if (auth.isDoctor()) {
                 <a [routerLink]="['/', portal.seg(), 'messages']" class="quick-link">
                   <i class="bi bi-chat-dots-fill"></i>
-                  <span>{{ 'MESSAGES' | translate }}</span>
+                  <span>{{ 'Messages' | translate }}</span>
                 </a>
               }
               <a [routerLink]="['/', portal.seg(), 'reports']" class="quick-link">
                 <i class="bi bi-file-earmark-medical-fill"></i>
-                <span>{{ 'REPORTS' | translate }}</span>
+                <span>{{ 'Rapports' | translate }}</span>
               </a>
             </div>
           </div>
@@ -301,28 +407,107 @@
     }
 
     @if (auth.isNurse()) {
+      <section class="dash-nurse-quick d-lg-none mb-3" aria-labelledby="dash-nurse-quick-heading">
+        <h2 id="dash-nurse-quick-heading" class="dash-nurse-quick__heading">{{ 'DASHBOARD.QUICK_ACCESS' | translate }}</h2>
+        <div class="row g-2 g-sm-3">
+          <div class="col-4">
+            <a [routerLink]="['/', portal.seg(), 'patients']" class="dash-nurse-quick__card">
+              <div class="dash-nurse-quick__media">
+                <img
+                  [src]="dashImages.nurseTilePatients"
+                  (error)="onDashImageError($event, 'nurseTilePatients')"
+                  alt=""
+                  width="400"
+                  height="300"
+                  loading="lazy"
+                  decoding="async"
+                  sizes="(max-width: 576px) 33vw, 200px"
+                />
+              </div>
+              <span class="dash-nurse-quick__label">{{ 'MENU.PATIENTS' | translate }}</span>
+            </a>
+          </div>
+          <div class="col-4">
+            <a [routerLink]="['/', portal.seg(), 'health-indicators']" class="dash-nurse-quick__card">
+              <div class="dash-nurse-quick__media">
+                <img
+                  [src]="dashImages.nurseTileVitals"
+                  (error)="onDashImageError($event, 'nurseTileVitals')"
+                  alt=""
+                  width="400"
+                  height="300"
+                  loading="lazy"
+                  decoding="async"
+                  sizes="(max-width: 576px) 33vw, 200px"
+                />
+              </div>
+              <span class="dash-nurse-quick__label">{{ 'MOBILE_NAV.NURSE_VITALS' | translate }}</span>
+            </a>
+          </div>
+          <div class="col-4">
+            <a [routerLink]="['/', portal.seg(), 'alerts']" class="dash-nurse-quick__card">
+              <div class="dash-nurse-quick__media">
+                <img
+                  [src]="dashImages.alerts"
+                  (error)="onDashImageError($event, 'alerts')"
+                  alt=""
+                  width="400"
+                  height="300"
+                  loading="lazy"
+                  decoding="async"
+                  sizes="(max-width: 576px) 33vw, 200px"
+                />
+              </div>
+              <span class="dash-nurse-quick__label">{{ 'DASHBOARD.ALERTS' | translate }}</span>
+            </a>
+          </div>
+        </div>
+      </section>
+      <div class="dash-nurse-banner rounded-4 overflow-hidden shadow-sm mb-3 d-md-none" aria-hidden="true">
+        <img
+          [src]="dashNurseStrip"
+          (error)="onNurseStripError($event)"
+          alt=""
+          width="1200"
+          height="360"
+          loading="lazy"
+          decoding="async"
+          sizes="(max-width: 768px) 100vw, 1200px"
+          class="dash-nurse-banner__img"
+        />
+      </div>
       <div class="card card-modern mt-2 mb-4">
         <div class="card-header-modern d-flex flex-wrap align-items-center justify-content-between gap-2">
-          <h2 class="card-title-modern mb-0"><i class="bi bi-people-fill me-2"></i>Patients</h2>
-          <a [routerLink]="['/', portal.seg(), 'patients']" class="btn btn-sm btn-outline-primary">{{ 'PATIENT_LIST' | translate }}</a>
+          <h2 class="card-title-modern mb-0"><i class="bi bi-people-fill me-2"></i>{{ 'Aperçu patients' | translate }}</h2>
+          <a [routerLink]="['/', portal.seg(), 'patients']" class="btn btn-sm btn-outline-primary rounded-pill dash-touch">{{ 'PATIENT_LIST' | translate }}</a>
         </div>
-        <div class="card-body p-0">
-          <div class="table-responsive">
-            <table class="table table-modern mb-0">
-              <thead>
-                <tr>
-                  <th>Patient</th>
-                  <th>Âge</th>
-                  <th>Chambre</th>
-                  <th class="text-end">{{ 'ACTIONS' | translate }}</th>
-                </tr>
-              </thead>
-              <tbody>
-                @if (nursePatientPreview.length === 0) {
+        <div class="card-body pt-3">
+          @if (nursePatientPreview.length === 0) {
+            <div class="mh-state mh-state--empty py-4">
+              <div class="mh-state__icon" aria-hidden="true"><i class="bi bi-people"></i></div>
+              <p class="mh-state__title">{{ 'Aucune donnée disponible' | translate }}</p>
+            </div>
+          } @else {
+            <div class="d-md-none nurse-dash-cards">
+              @for (p of nursePatientPreview; track p.id) {
+                <article class="mh-card p-3 nurse-dash-card mb-3">
+                  <div class="fw-bold mb-1">{{ nursePatientName(p) }}</div>
+                  <div class="small text-muted mb-2">{{ 'Âge' | translate }} {{ p.age }} · {{ 'Chambre' | translate }} {{ chamberLabel(p) }}</div>
+                  <a [routerLink]="['/', portal.seg(), 'patients', p.id]" class="btn btn-primary w-100 rounded-pill dash-touch">{{ 'STAFF.NURSE_RECORD' | translate }}</a>
+                </article>
+              }
+            </div>
+            <div class="table-responsive d-none d-md-block p-0">
+              <table class="table table-modern mb-0">
+                <thead>
                   <tr>
-                    <td colspan="4" class="text-center text-muted py-4">{{ 'COMMON.NO_DATA' | translate }}</td>
+                    <th>{{ 'Patient' | translate }}</th>
+                    <th>{{ 'Âge' | translate }}</th>
+                    <th>{{ 'Chambre' | translate }}</th>
+                    <th class="text-end">{{ 'Actions' | translate }}</th>
                   </tr>
-                } @else {
+                </thead>
+                <tbody>
                   @for (p of nursePatientPreview; track p.id) {
                     <tr>
                       <td>
@@ -331,14 +516,14 @@
                       <td>{{ p.age }}</td>
                       <td><span class="font-monospace">{{ chamberLabel(p) }}</span></td>
                       <td class="text-end">
-                        <a [routerLink]="['/', portal.seg(), 'patients', p.id]" class="btn btn-sm btn-ghost" title="Voir"><i class="bi bi-eye"></i></a>
+                        <a [routerLink]="['/', portal.seg(), 'patients', p.id]" class="btn btn-sm btn-ghost dash-touch-sm" [attr.title]="'STAFF.NURSE_RECORD' | translate" [attr.aria-label]="'STAFF.NURSE_RECORD' | translate"><i class="bi bi-eye"></i></a>
                       </td>
                     </tr>
                   }
-                }
-              </tbody>
-            </table>
-          </div>
+                </tbody>
+              </table>
+            </div>
+          }
         </div>
       </div>
     }
@@ -346,26 +531,26 @@
     @if (!auth.isNurse()) {
     <div class="card card-modern mt-4">
       <div class="card-header-modern d-flex flex-wrap align-items-center justify-content-between gap-2">
-        <h2 class="card-title-modern mb-0"><i class="bi bi-calendar3 me-2"></i>{{ 'RECENT_APPOINTMENTS' | translate }}</h2>
-        <a [routerLink]="['/', portal.seg(), 'operations']" class="btn btn-sm btn-outline-primary">{{ 'SEE_ALL' | translate }}</a>
+        <h2 class="card-title-modern mb-0"><i class="bi bi-calendar3 me-2"></i>{{ 'Rendez-vous récents' | translate }}</h2>
+        <a [routerLink]="['/', portal.seg(), 'operations']" class="btn btn-sm btn-outline-primary">{{ 'Voir tout' | translate }}</a>
       </div>
       <div class="card-body p-0">
         <div class="table-responsive">
           <table class="table table-modern mb-0">
             <thead>
               <tr>
-                <th>{{ 'PATIENT' | translate }}</th>
+                <th>{{ 'Patient' | translate }}</th>
                 <th>Chambre</th>
-                <th>{{ 'DOCTOR' | translate }}</th>
-                <th>{{ 'TYPE' | translate }}</th>
-                <th>{{ 'DATE' | translate }}</th>
-                <th class="text-end">{{ 'ACTIONS' | translate }}</th>
+                <th>{{ 'Médecin' | translate }}</th>
+                <th>{{ 'Type' | translate }}</th>
+                <th>{{ 'Date' | translate }}</th>
+                <th class="text-end">{{ 'Actions' | translate }}</th>
               </tr>
             </thead>
             <tbody>
               @if (recentAppointments.length === 0) {
                 <tr>
-                  <td colspan="6" class="text-center text-muted py-4">{{ 'NO_APPOINTMENTS' | translate }}</td>
+                  <td colspan="6" class="text-center text-muted py-4">{{ 'Aucun rendez-vous récent' | translate }}</td>
                 </tr>
               } @else {
                 @for (op of recentAppointments; track op.id) {

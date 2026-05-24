@@ -1,56 +1,54 @@
-<div class="container-fluid">
-  <div class="page-head">
-    <div>
-      <h1 class="page-title">Alertes</h1>
-      <div class="page-subtitle">Événements à traiter (suivi patient)</div>
-    </div>
-  </div>
+<div class="mh-page staff-view-page px-2 px-md-3 pb-4">
+  <app-clin-page-head [title]="'Alertes' | translate" [subtitle]="'Événements à traiter (suivi patient)' | translate" icon="bi-exclamation-octagon-fill" />
 
   @if (error) {
-    <div class="alert alert-danger">{{ error }}</div>
+    <div class="mh-state mh-state--error mb-3">
+      <div class="mh-state__icon" aria-hidden="true"><i class="bi bi-exclamation-triangle-fill"></i></div>
+      <p class="mh-state__title">{{ 'Erreur de chargement' | translate }}</p>
+      <p class="mh-state__hint">{{ error }}</p>
+    </div>
   }
+
   @if (loading) {
-    <div class="card card-modern">
-      <div class="card-body text-center py-5">
-        <div class="spinner-border text-primary" role="status"></div>
-        <p class="mt-2 text-muted mb-0">Chargement…</p>
-      </div>
+    <div class="mh-state mh-state--loading py-5" role="status">
+      <div class="spinner-border text-primary" aria-hidden="true"></div>
+      <p class="mh-state__title mb-0">{{ 'Chargement des alertes...' | translate }}</p>
     </div>
   } @else if (alerts.length === 0) {
-    <div class="card card-modern">
-      <div class="card-body empty-state">
-        <div class="empty-icon"><i class="bi bi-bell"></i></div>
-        <div class="empty-title">Aucune alerte</div>
-        <div class="empty-text">Tout est calme.</div>
-      </div>
+    <div class="mh-state mh-state--empty mh-card p-4">
+      <div class="mh-state__icon" aria-hidden="true"><i class="bi bi-bell-slash"></i></div>
+      <p class="mh-state__title">{{ 'Aucune alerte' | translate }}</p>
+      <p class="mh-state__hint">{{ 'Tout est à jour.' | translate }}</p>
     </div>
   } @else {
-    <div class="row g-3">
+    <div class="row g-3 staff-alert-grid">
       @for (a of alerts; track a.id) {
         <div class="col-12 col-md-6 col-lg-4">
           <div
-            class="card card-modern h-100"
-            [class.border-start]="a.status !== 'acknowledged'"
-            [class.border-4]="a.status !== 'acknowledged'"
-            [class.border-warning]="a.status !== 'acknowledged'"
+            class="card card-modern h-100 staff-alert-card"
+            [class.staff-alert-card--urgent]="a.status !== 'acknowledged'"
           >
-            <div class="card-body">
+            <div class="card-body d-flex flex-column">
               <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
-                <div class="fw-bold">{{ a.message }}</div>
-                <span class="pill" [class.pill--new]="a.status !== 'acknowledged'" [class.pill--muted]="a.status === 'acknowledged'">
-                  {{ a.status === 'acknowledged' ? 'Traité' : 'À traiter' }}
+                <div class="fw-bold staff-alert-card__msg">{{ a.message }}</div>
+                <span
+                  class="pill text-nowrap"
+                  [class.pill--new]="a.status !== 'acknowledged'"
+                  [class.pill--muted]="a.status === 'acknowledged'"
+                >
+                  {{ a.status === 'acknowledged' ? ('Traité' | translate) : ('À traiter' | translate) }}
                 </span>
               </div>
 
-              <p class="small text-muted mb-2 fw-semibold">
-                Patient:
-                <a [routerLink]="['/', portal.seg(), 'patients', a.patient_id]" class="text-primary">{{
-                  a.patient?.user?.name ?? '#' + a.patient_id
+              <p class="small text-muted mb-3 fw-semibold">
+                {{ 'Patient' | translate }}:
+                <a [routerLink]="['/', portal.seg(), 'patients', a.patient_id]" class="text-primary text-decoration-none">{{
+                  a.patient?.user?.name ?? ('#' + a.patient_id)
                 }}</a>
               </p>
               @if (a.status !== 'acknowledged') {
-                <button type="button" class="btn btn-sm btn-outline-primary" (click)="acknowledge(a.id)">
-                  <i class="bi bi-check2 me-2"></i>Marquer comme lu
+                <button type="button" class="btn btn-primary rounded-pill min-touch mt-auto w-100" (click)="acknowledge(a.id)">
+                  <i class="bi bi-check2-circle me-2"></i>{{ 'Marquer comme traité' | translate }}
                 </button>
               }
             </div>

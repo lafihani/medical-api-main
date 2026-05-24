@@ -1,16 +1,18 @@
 import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink, ActivatedRoute } from '@angular/router';
+import { TranslateModule } from '@ngx-translate/core';
 import { ApiService } from '../../../core/services/api.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { PortalService } from '../../../core/services/portal.service';
 import { AppTranslateService } from '../../../core/services/translate.service';
 import { Patient } from '../../../core/models/patient.model';
+import { ClinPageHeadComponent } from '../../../shared/ui/clin-page-head/clin-page-head.component';
 
 @Component({
   selector: 'app-patient-list',
   standalone: true,
-  imports: [CommonModule, RouterLink],
+  imports: [CommonModule, RouterLink, TranslateModule, ClinPageHeadComponent],
   templateUrl: './patient-list.component.html',
   styleUrl: './patient-list.component.scss',
 })
@@ -52,7 +54,8 @@ export class PatientListComponent implements OnInit {
         this.loading = false;
       },
       error: (err) => {
-        this.error = this.translate.apiErrorMessage(err.error?.message);
+        this.error =
+          this.translate.apiErrorMessage(err.error?.message) || this.translate.instant('STAFF.PATIENTS_LOAD_ERROR');
         this.loading = false;
       },
     });

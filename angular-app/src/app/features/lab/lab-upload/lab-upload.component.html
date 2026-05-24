@@ -2,7 +2,7 @@
   <div class="page-head">
     <div>
       <h1 class="page-title">Envoyer une analyse (PDF)</h1>
-      <div class="page-subtitle">Le document sera disponible dans l’application mobile du patient (onglet Analyses).</div>
+      <div class="page-subtitle">Le PDF est enregistré dans le dossier patient. Choisissez qui doit recevoir la notification.</div>
     </div>
     <div class="page-actions">
       <a [routerLink]="['/', portal.seg(), 'dashboard']" class="btn btn-sm btn-outline-secondary">← Tableau de bord</a>
@@ -37,11 +37,41 @@
           <label class="form-label fw-semibold">Fichier PDF</label>
           <input type="file" class="form-control" accept="application/pdf,.pdf" (change)="onFile($event)" />
         </div>
+        <div class="mb-4">
+          <label class="form-label fw-semibold d-block">Notifier</label>
+          <div class="btn-group w-100" role="group" aria-label="Destinataire de la notification">
+            <input
+              type="radio"
+              class="btn-check"
+              name="notifyTo"
+              id="notifyPatient"
+              [value]="'patient'"
+              [(ngModel)]="notifyTo"
+            />
+            <label class="btn btn-outline-primary flex-fill" for="notifyPatient">Patient (mobile)</label>
+            <input
+              type="radio"
+              class="btn-check"
+              name="notifyTo"
+              id="notifyDoctor"
+              [value]="'doctor'"
+              [(ngModel)]="notifyTo"
+            />
+            <label class="btn btn-outline-primary flex-fill" for="notifyDoctor">Médecin (web)</label>
+          </div>
+          <div class="form-text mt-2">
+            @if (notifyTo === 'patient') {
+              Le patient sera notifié sur l’app mobile (Analyses).
+            } @else {
+              Le médecin assigné sera notifié sur le portail web (sinon tous les médecins).
+            }
+          </div>
+        </div>
         <button type="button" class="btn btn-primary w-100 py-2" [disabled]="loading" (click)="submit()">
           @if (loading) {
             <span class="spinner-border spinner-border-sm me-2"></span>
           }
-          Envoyer au dossier patient
+          {{ notifyTo === 'doctor' ? 'Envoyer au médecin' : 'Envoyer au patient' }}
         </button>
       </div>
     </div>

@@ -11,6 +11,18 @@ class Patient extends Model
 {
     use HasFactory;
 
+    /**
+     * Normalise le CIN / identifiant national : alphanumérique seul, majuscules (aligné avec la validation API).
+     */
+    public static function normalizeNationalId(mixed $value): string
+    {
+        if ($value === null || $value === '') {
+            return '';
+        }
+
+        return strtoupper(preg_replace('/[^A-Za-z0-9]/', '', (string) $value));
+    }
+
     protected $fillable = [
         'user_id',
         'assigned_doctor_id',
@@ -18,6 +30,7 @@ class Patient extends Model
         'first_name',
         'last_name',
         'birth_date',
+        'national_id',
         'age',
         'gender',
         'phone',

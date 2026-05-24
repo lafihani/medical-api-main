@@ -77,6 +77,23 @@ class AlertService
             return 'dressing_status';
         }
 
+        if ($indicator->heart_rate !== null && ($indicator->heart_rate > 120 || $indicator->heart_rate < 45)) {
+            return 'heart_rate';
+        }
+
+        if ($indicator->blood_glucose !== null && ($indicator->blood_glucose > 11.1 || $indicator->blood_glucose < 3.0)) {
+            return 'blood_glucose';
+        }
+
+        if ($indicator->blood_pressure_systolic !== null && $indicator->blood_pressure_diastolic !== null) {
+            if ($indicator->blood_pressure_systolic > 180 || $indicator->blood_pressure_diastolic > 110) {
+                return 'blood_pressure';
+            }
+            if ($indicator->blood_pressure_systolic < 90) {
+                return 'blood_pressure';
+            }
+        }
+
         return 'unknown';
     }
 
@@ -95,6 +112,21 @@ class AlertService
 
         if ($indicator->dressing_status === 'Infected') {
             return $indicator->dressing_status;
+        }
+
+        if ($indicator->heart_rate !== null && ($indicator->heart_rate > 120 || $indicator->heart_rate < 45)) {
+            return (string) $indicator->heart_rate;
+        }
+
+        if ($indicator->blood_glucose !== null && ($indicator->blood_glucose > 11.1 || $indicator->blood_glucose < 3.0)) {
+            return (string) $indicator->blood_glucose;
+        }
+
+        if ($indicator->blood_pressure_systolic !== null && $indicator->blood_pressure_diastolic !== null) {
+            if ($indicator->blood_pressure_systolic > 180 || $indicator->blood_pressure_diastolic > 110
+                || $indicator->blood_pressure_systolic < 90) {
+                return $indicator->blood_pressure_systolic.'/'.$indicator->blood_pressure_diastolic;
+            }
         }
 
         return '';

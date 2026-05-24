@@ -1,34 +1,34 @@
 <div class="container-fluid py-4 px-3 px-lg-4">
   <div class="page-head">
     <div>
-      <h1 class="page-title">{{ 'LAB_RDV.TITLE' | translate }}</h1>
-      <div class="page-subtitle">{{ 'LAB_RDV.HELP' | translate }}</div>
+      <h1 class="page-title">{{ 'Rendez-vous laboratoire' | translate }}</h1>
+      <div class="page-subtitle">{{ 'Demandez un créneau avant de venir pour des analyses.' | translate }}</div>
     </div>
   </div>
 
   <div class="card card-modern">
     <div class="card-header d-flex justify-content-between align-items-center">
-      <span class="fw-semibold">{{ 'LAB_RDV.LIST' | translate }}</span>
+      <span class="fw-semibold">{{ 'Liste' | translate }}</span>
       <button type="button" class="btn btn-outline-secondary btn-sm" [disabled]="loading" (click)="load()">
-        {{ 'ACCOUNTANT.REFRESH_QUEUE' | translate }}
+        {{ 'Actualiser' | translate }}
       </button>
     </div>
     <div class="card-body p-0">
       @if (error) {
         <div class="alert alert-danger m-3">{{ error }}</div>
       } @else if (loading) {
-        <div class="p-4 text-center text-muted">{{ 'COMMON.LOADING' | translate }}</div>
+        <div class="p-4 text-center text-muted">{{ 'Chargement des rendez-vous laboratoire...' | translate }}</div>
       } @else if (!rows.length) {
-        <div class="p-4 text-center text-muted">{{ 'LAB_RDV.EMPTY' | translate }}</div>
+        <div class="p-4 text-center text-muted">{{ 'Aucun rendez-vous laboratoire trouvé' | translate }}</div>
       } @else {
         <div class="table-responsive">
           <table class="table table-sm table-hover mb-0">
             <thead class="table-light">
               <tr>
-                <th>{{ 'LAB_RDV.COL_PATIENT' | translate }}</th>
-                <th>{{ 'LAB_RDV.COL_WHEN' | translate }}</th>
-                <th>{{ 'LAB_RDV.COL_STATUS' | translate }}</th>
-                <th>{{ 'LAB_RDV.COL_NOTE' | translate }}</th>
+                <th>{{ 'Patient' | translate }}</th>
+                <th>{{ 'Date' | translate }}</th>
+                <th>{{ 'Statut' | translate }}</th>
+                <th>{{ 'Note' | translate }}</th>
                 <th></th>
               </tr>
             </thead>
@@ -49,7 +49,7 @@
                         [disabled]="updatingId === a.id"
                         (click)="setStatus(a.id, 'confirmed')"
                       >
-                        {{ 'LAB_RDV.CONFIRM' | translate }}
+                        {{ 'Confirmer' | translate }}
                       </button>
                     }
                     @if (a.status === 'pending' || a.status === 'confirmed') {
@@ -59,7 +59,7 @@
                         [disabled]="updatingId === a.id"
                         (click)="setStatus(a.id, 'completed')"
                       >
-                        {{ 'LAB_RDV.DONE' | translate }}
+                      {{ 'Terminer' | translate }}
                       </button>
                     }
                     @if (a.status !== 'cancelled' && a.status !== 'completed') {
@@ -69,7 +69,7 @@
                         [disabled]="updatingId === a.id"
                         (click)="setStatus(a.id, 'cancelled')"
                       >
-                        {{ 'COMMON.CANCEL' | translate }}
+                          {{ 'Annuler' | translate }}
                       </button>
                     }
                   </td>

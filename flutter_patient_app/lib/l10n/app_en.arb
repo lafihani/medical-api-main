@@ -35,7 +35,7 @@
   "registerPasswordMismatch": "Passwords do not match.",
   "noPatientDossier": "No patient record for this account. After sign-up, a doctor must link you from the web dashboard to enable follow-up.",
   "dossierTitle": "My record",
-  "dossierSubtitle": "Your patient file summary.",
+  "dossierSubtitle": "QR code and secure link to your summary dossier.",
   "financeTitle": "Billing and balance",
   "financeSubtitle": "Amounts, fee details and payment history.",
   "appointmentsTitle": "Appointments",
@@ -43,8 +43,7 @@
   "reportsTitle": "Medical reports",
   "reportsSubtitle": "Reports and documents related to your care.",
   "moreTabTitle": "More services",
-  "moreTabSubtitle": "Photos, lab results, messages and profile.",
-  "morePhotosDesc": "Upload dressing photos",
+  "moreTabSubtitle": "Lab results, messages and profile.",
   "moreAnalysesDesc": "View lab PDF reports",
   "moreMessagesDesc": "Message your care team",
   "moreProfileDesc": "Account and profile photo",
@@ -87,7 +86,7 @@
       }
     }
   },
-  "followUpSubtitle": "Temperature, pain and measurement history.",
+  "followUpSubtitle": "Vitals recorded by nursing staff and history.",
   "followUpEnterVitals": "Enter your vitals",
   "followUpTempLabel": "Temperature (°C)",
   "followUpTempHint": "37.0",
@@ -102,9 +101,16 @@
   "followUpDoctorObs": "Physician notes",
   "followUpDoctorObsEmpty": "No notes yet. Your readings are synced with the care team.",
   "followUpLastReadings": "Latest readings",
-  "followUpNoData": "No data yet. Save vitals or send a photo from the More tab.",
+  "followUpNoData": "No vitals recorded yet.",
+  "followUpReadOnlyVitalsHint": "Data entry (heart rate, temperature, blood glucose, blood pressure) is done by nursing staff. This screen is read-only.",
   "followUpStatTemp": "Temperature",
   "followUpStatPain": "Pain",
+  "followUpStatHeart": "Heart rate",
+  "followUpStatGlucose": "Blood glucose",
+  "followUpStatBp": "Blood pressure",
+  "followUpStatTempShort": "Temp.",
+  "followUpStatGlucoseShort": "Glucose",
+  "followUpStatPainShort": "Pain",
   "followUpHistoryRecent": "Recent history",
   "followUpLastUpdated": "Last updated: {when}",
   "@followUpLastUpdated": {
@@ -114,4 +120,30 @@
       }
     }
   }
+  ,
+  "assistantTitle": "Clinova Assistant",
+  "assistantTooltip": "Assistant",
+  "assistantPlaceholder": "Your question…",
+  "assistantSend": "OK",
+  "assistantWelcome": "Hello. I can help orient you about follow-up (pain, fever). For medical advice, contact your physician.",
+  "assistantNetworkError": "Network error. Please try again later."
+  ,
+  "labTitle": "Laboratory",
+  "labSubtitle": "Request and track lab appointments.",
+  "labCalendarTitle": "Calendar",
+  "labCalendarPrev": "Previous month",
+  "labCalendarNext": "Next month",
+  "labCalendarLegend": "Lab appointment",
+  "labWhenLabel": "When?",
+  "labWhenPick": "Pick date and time",
+  "labNoteLabel": "Note",
+  "labNotePlaceholder": "e.g. fasting, pain, availability…",
+  "labSubmit": "Send request",
+  "labListTitle": "My requests",
+  "labPublicHint": "Public link (web):",
+  "commonNoData": "No data",
+  "commonCancel": "Cancel",
+  "doctorAppointmentsTitle": "Doctor appointments"
+  ,
+  "openPublicLink": "Open public link"
 }

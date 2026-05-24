@@ -353,11 +353,17 @@ export class ApiService {
     );
   }
 
-  uploadLabDocument(patientId: number, title: string, file: File): Observable<ApiSingleResponse<import('../models/patient.model').LabDocument>> {
+  uploadLabDocument(
+    patientId: number,
+    title: string,
+    file: File,
+    notifyTo: 'patient' | 'doctor' = 'patient'
+  ): Observable<ApiSingleResponse<import('../models/patient.model').LabDocument>> {
     const form = new FormData();
     form.append('patient_id', String(patientId));
     form.append('title', title);
     form.append('file', file);
+    form.append('notify_to', notifyTo);
     return this.http.post<ApiSingleResponse<import('../models/patient.model').LabDocument>>(
       `${apiConfig.baseUrl}/lab-documents`,
       form
@@ -396,6 +402,8 @@ export class ApiService {
     email: string;
     password?: string;
     role: string;
+    /** Obligatoire si role === Doctor */
+    specialty?: string;
     send_credentials?: boolean;
     phone?: string;
   }): Observable<AdminCreateUserResponse> {
@@ -701,7 +709,16 @@ export interface PublicDossierApiResponse {
   data?: {
     patient: Record<string, unknown>;
     appointments: { operation_type?: string; operation_date?: string; notes?: string; doctor_name?: string }[];
-    recent_indicators: { pain_level?: number; temperature?: number; dressing_status?: string; recorded_at?: string }[];
+    recent_indicators: {
+      heart_rate?: number | null;
+      blood_glucose?: number | null;
+      blood_pressure_systolic?: number | null;
+      blood_pressure_diastolic?: number | null;
+      pain_level?: number;
+      temperature?: number;
+      dressing_status?: string;
+      recorded_at?: string;
+    }[];
     lab_documents?: { id: number; title: string; original_filename: string; mime_type?: string; created_at?: string; download_url: string }[];
     active_alerts_count: number;
   };

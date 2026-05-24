@@ -4,10 +4,10 @@
   [class.rtl]="translate.isRtl()"
   [class.portal-admin]="portal.seg() === 'admin'"
   [class.portal-doctor]="portal.seg() === 'doctor'"
-  [class.portal-nurse]="portal.seg() === 'nurse'"
   [class.portal-secretary]="portal.seg() === 'secretary'"
   [class.portal-lab]="portal.seg() === 'lab'"
   [class.portal-accountant]="portal.seg() === 'accountant'"
+  [class.portal-nurse]="portal.seg() === 'nurse'"
 >
   <aside class="sidebar" [class.sidebar-open]="sidebarOpen()">
     <div class="sidebar-brand">
@@ -18,9 +18,6 @@
         @case ('doctor') {
           <i class="bi bi-heart-pulse-fill"></i>
         }
-        @case ('nurse') {
-          <i class="bi bi-bandaid-fill"></i>
-        }
         @case ('secretary') {
           <i class="bi bi-journal-text"></i>
         }
@@ -29,6 +26,9 @@
         }
         @case ('accountant') {
           <i class="bi bi-calculator-fill"></i>
+        }
+        @case ('nurse') {
+          <i class="bi bi-clipboard2-pulse-fill"></i>
         }
       }
       <div class="sidebar-brand-text-wrap">
@@ -45,6 +45,21 @@
         <i class="bi bi-people-fill"></i>
         <span>{{ 'PATIENTS' | translate }}</span>
       </a>
+
+      @if (portal.seg() === 'nurse') {
+        <a [routerLink]="['/', portal.seg(), 'operations']" routerLinkActive="active" class="nav-item">
+          <i class="bi bi-calendar2-heart-fill"></i>
+          <span>{{ 'MOBILE_NAV.DOCTOR_VISITS' | translate }}</span>
+        </a>
+        <a [routerLink]="['/', portal.seg(), 'health-indicators']" routerLinkActive="active" class="nav-item">
+          <i class="bi bi-activity"></i>
+          <span>{{ 'MOBILE_NAV.NURSE_VITALS' | translate }}</span>
+        </a>
+        <a [routerLink]="['/', portal.seg(), 'alerts']" routerLinkActive="active" class="nav-item">
+          <i class="bi bi-exclamation-triangle-fill"></i>
+          <span>{{ 'MOBILE_NAV.NURSE_TASKS' | translate }}</span>
+        </a>
+      }
 
       @if (portal.seg() === 'accountant') {
         <a [routerLink]="['/', portal.seg(), 'inventory']" routerLinkActive="active" class="nav-item">
@@ -136,7 +151,7 @@
       </button>
       <div class="navbar-search flex-grow-1 mx-3">
         <i class="bi bi-search"></i>
-        <input type="search" class="form-control" [placeholder]="'SEARCH_PLACEHOLDER' | translate" [(ngModel)]="searchQuery" (keydown.enter)="onSearch()" />
+        <input type="search" class="form-control" [placeholder]="'Rechercher' | translate" [(ngModel)]="searchQuery" (keydown.enter)="onSearch()" />
       </div>
       <div class="navbar-actions d-flex align-items-center gap-2">
         @if (portal.seg() === 'admin' || portal.seg() === 'doctor' || portal.seg() === 'nurse') {
@@ -179,8 +194,59 @@
       </div>
     </header>
 
-    <main class="main-content">
+    <main class="main-content" [class.mh-main-pad]="staffMobilePad()">
       <router-outlet></router-outlet>
     </main>
+
+    @if (portal.seg() === 'doctor') {
+      <nav class="mh-bottom-nav d-md-none" aria-label="Navigation médecin">
+        <a [routerLink]="['/', portal.seg(), 'dashboard']" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">
+          <i class="bi bi-grid-1x2-fill"></i>
+          <span>{{ 'MOBILE_NAV.DOCTOR_HOME' | translate }}</span>
+        </a>
+        <a [routerLink]="['/', portal.seg(), 'patients']" routerLinkActive="active">
+          <i class="bi bi-people-fill"></i>
+          <span>{{ 'MOBILE_NAV.DOCTOR_PATIENTS' | translate }}</span>
+        </a>
+        <a [routerLink]="['/', portal.seg(), 'operations']" routerLinkActive="active">
+          <i class="bi bi-calendar2-heart-fill"></i>
+          <span>{{ 'MOBILE_NAV.DOCTOR_VISITS' | translate }}</span>
+        </a>
+        <a [routerLink]="['/', portal.seg(), 'messages']" routerLinkActive="active">
+          <i class="bi bi-chat-heart-fill"></i>
+          <span>{{ 'MESSAGES' | translate }}</span>
+        </a>
+        <a [routerLink]="['/', portal.seg(), 'notifications']" routerLinkActive="active">
+          <i class="bi bi-bell-fill"></i>
+          <span>{{ 'NOTIFICATIONS' | translate }}</span>
+        </a>
+      </nav>
+    }
+
+    @if (portal.seg() === 'nurse') {
+      <nav class="mh-bottom-nav mh-bottom-nav--nurse d-md-none" aria-label="Navigation infirmier">
+        <a [routerLink]="['/', portal.seg(), 'dashboard']" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">
+          <i class="bi bi-grid-1x2-fill"></i>
+          <span>{{ 'MOBILE_NAV.NURSE_HOME' | translate }}</span>
+        </a>
+        <a [routerLink]="['/', portal.seg(), 'patients']" routerLinkActive="active">
+          <i class="bi bi-people-fill"></i>
+          <span>{{ 'MOBILE_NAV.NURSE_PATIENTS' | translate }}</span>
+        </a>
+        <a [routerLink]="['/', portal.seg(), 'health-indicators']" routerLinkActive="active">
+          <i class="bi bi-activity"></i>
+          <span>{{ 'MOBILE_NAV.NURSE_VITALS' | translate }}</span>
+        </a>
+        <a [routerLink]="['/', portal.seg(), 'alerts']" routerLinkActive="active">
+          <i class="bi bi-list-check"></i>
+          <span>{{ 'MOBILE_NAV.NURSE_TASKS' | translate }}</span>
+        </a>
+        <a [routerLink]="['/', portal.seg(), 'notifications']" routerLinkActive="active">
+          <i class="bi bi-bell-fill"></i>
+          <span>{{ 'NOTIFICATIONS' | translate }}</span>
+        </a>
+      </nav>
+    }
+
   </div>
 </div>

@@ -35,7 +35,7 @@
   "registerPasswordMismatch": "Les mots de passe ne correspondent pas.",
   "noPatientDossier": "Aucune fiche patient pour ce compte. Après inscription, un médecin doit vous associer depuis le tableau de bord web pour activer le suivi.",
   "dossierTitle": "Mon dossier",
-  "dossierSubtitle": "Informations de votre fiche patient.",
+  "dossierSubtitle": "QR et lien sécurisé vers la synthèse de votre dossier.",
   "financeTitle": "Facturation et solde",
   "financeSubtitle": "Montants, détail des frais et historique des paiements.",
   "appointmentsTitle": "Rendez-vous",
@@ -43,8 +43,7 @@
   "reportsTitle": "Rapports médicaux",
   "reportsSubtitle": "Comptes rendus et documents liés à votre suivi.",
   "moreTabTitle": "Autres services",
-  "moreTabSubtitle": "Photos, analyses de laboratoire, messagerie et profil.",
-  "morePhotosDesc": "Envoi de photos de pansement",
+  "moreTabSubtitle": "Analyses de laboratoire, messagerie et profil.",
   "moreAnalysesDesc": "Consulter les PDF d’analyses",
   "moreMessagesDesc": "Échanger avec l’équipe soignante",
   "moreProfileDesc": "Compte utilisateur et photo de profil",
@@ -87,7 +86,7 @@
       }
     }
   },
-  "followUpSubtitle": "Température, douleur et historique des mesures.",
+  "followUpSubtitle": "Consultation des constantes enregistrées par l’infirmier et historique.",
   "followUpEnterVitals": "Saisir mes indicateurs",
   "followUpTempLabel": "Température (°C)",
   "followUpTempHint": "37,0",
@@ -102,9 +101,16 @@
   "followUpDoctorObs": "Observations du médecin",
   "followUpDoctorObsEmpty": "Aucune observation pour le moment. Vos mesures sont synchronisées avec l’équipe soignante.",
   "followUpLastReadings": "Dernières données",
-  "followUpNoData": "Aucune donnée. Enregistrez des indicateurs ou envoyez une photo depuis l’onglet Plus.",
+  "followUpNoData": "Aucune constante enregistrée pour le moment.",
+  "followUpReadOnlyVitalsHint": "La saisie (fréquence cardiaque, température, glycémie, tension) est réservée à l’infirmier. Cet écran affiche uniquement la consultation.",
   "followUpStatTemp": "Température",
   "followUpStatPain": "Douleur",
+  "followUpStatHeart": "Fréquence cardiaque",
+  "followUpStatGlucose": "Glycémie",
+  "followUpStatBp": "Tension",
+  "followUpStatTempShort": "Temp.",
+  "followUpStatGlucoseShort": "Gly",
+  "followUpStatPainShort": "Douleur",
   "followUpHistoryRecent": "Historique récent",
   "followUpLastUpdated": "Dernière mise à jour : {when}",
   "@followUpLastUpdated": {
@@ -114,4 +120,30 @@
       }
     }
   }
+  ,
+  "assistantTitle": "Assistant Clinova",
+  "assistantTooltip": "Assistant",
+  "assistantPlaceholder": "Votre question…",
+  "assistantSend": "OK",
+  "assistantWelcome": "Bonjour. Je peux orienter sur le suivi (douleur, fièvre). Pour un avis médical, contactez votre médecin.",
+  "assistantNetworkError": "Erreur réseau. Réessayez plus tard."
+  ,
+  "labTitle": "Laboratoire",
+  "labSubtitle": "Demande et suivi des rendez-vous de laboratoire.",
+  "labCalendarTitle": "Calendrier",
+  "labCalendarPrev": "Mois précédent",
+  "labCalendarNext": "Mois suivant",
+  "labCalendarLegend": "Rendez-vous laboratoire",
+  "labWhenLabel": "Quand ?",
+  "labWhenPick": "Choisir date et heure",
+  "labNoteLabel": "Note",
+  "labNotePlaceholder": "Ex : à jeun, douleur, disponibilité…",
+  "labSubmit": "Envoyer la demande",
+  "labListTitle": "Mes demandes",
+  "labPublicHint": "Lien public (web) :",
+  "commonNoData": "Aucune donnée",
+  "commonCancel": "Annuler",
+  "doctorAppointmentsTitle": "Rendez-vous médecin"
+  ,
+  "openPublicLink": "Ouvrir le lien public"
 }

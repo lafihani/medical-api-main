@@ -4,51 +4,19 @@ import { FormsModule } from '@angular/forms';
 import { Router, ActivatedRoute } from '@angular/router';
 import { loadStripe } from '@stripe/stripe-js';
 import type { Stripe, StripeElements, StripePaymentElement } from '@stripe/stripe-js';
-import { AuthService } from '../../../core/services/auth.service';
-import { ApiService, LabAppointment, PaymentBalancePayload } from '../../../core/services/api.service';
-import { apiConfig } from '../../../core/config/api.config';
-import { ChatbotWidgetComponent } from '../../chatbot/chatbot-widget.component';
-import { NotificationItem } from '../../../core/models/notification.model';
+import { TranslateModule } from '@ngx-translate/core';
+import { ClinPageHeadComponent } from '../../shared/ui/clin-page-head/clin-page-head.component';
+import { AuthService } from '../../core/services/auth.service';
+import { ApiService, PaymentBalancePayload } from '../../core/services/api.service';
 
 @Component({
-  selector: 'app-patient-use-mobile',
+  selector: 'app-patient-payments-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, ChatbotWidgetComponent],
-  templateUrl: './patient-use-mobile.component.html',
-  styles: [
-    `
-      .patient-mobile-page {
-        background: linear-gradient(135deg, #f0f9ff 0%, #f8fafc 50%, #fdf4ff 100%);
-      }
-      .patient-mobile-card {
-        max-width: 440px;
-        border-radius: 24px;
-        border: 1px solid rgba(99, 102, 241, 0.15);
-        box-shadow: 0 25px 50px -12px rgba(99, 102, 241, 0.15);
-        backdrop-filter: blur(20px);
-      }
-      .patient-mobile-icon {
-        width: 80px;
-        height: 80px;
-        margin: 0 auto;
-        border-radius: 20px;
-        background: linear-gradient(135deg, #6366f1, #8b5cf6);
-        color: #fff;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 2.5rem;
-        box-shadow: 0 10px 30px rgba(99, 102, 241, 0.35);
-      }
-      .qr-box {
-        border-radius: 14px;
-        min-height: 184px;
-        min-width: 184px;
-      }
-    `,
-  ],
+  imports: [CommonModule, FormsModule, TranslateModule, ClinPageHeadComponent],
+  templateUrl: './patient-payments-page.component.html',
+  styleUrl: './patient-payments-page.component.scss',
 })
-export class PatientUseMobileComponent {
+export class PatientPaymentsPageComponent {
   private auth = inject(AuthService);
   private api = inject(ApiService);
   private router = inject(Router);
@@ -57,11 +25,10 @@ export class PatientUseMobileComponent {
 
   @ViewChild('stripeMount') stripeMount?: ElementRef<HTMLDivElement>;
 
-  qrDataUrl: string | null = null;
-  publicUrl: string | null = null;
-
   balance: PaymentBalancePayload | null = null;
   balanceLoading = false;
+  /** Erreur API / réseau lors du chargement du solde */
+  balanceError = false;
   stripeError: string | null = null;
   stripeSuccessMsg: string | null = null;
   stripeBusy = false;
@@ -75,20 +42,8 @@ export class PatientUseMobileComponent {
   private paymentElement: StripePaymentElement | null = null;
   private stripeReturnHandled = false;
 
-  labAppointments: LabAppointment[] = [];
-  labLoading = false;
-  labSaving = false;
-  labScheduled = '';
-  labNote = '';
-
-  notifications: NotificationItem[] = [];
-  notificationsLoading = false;
-
   constructor() {
-    void this.loadQr();
     void this.loadBalance();
-    void this.loadLab();
-    void this.loadNotifications();
     this.route.queryParamMap.subscribe((q) => {
       if (this.stripeReturnHandled) return;
       const pi = q.get('payment_intent');
@@ -107,86 +62,28 @@ export class PatientUseMobileComponent {
     return new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n);
   }
 
-  private loadLab(): void {
-    this.labLoading = true;
-    this.api.getLabAppointments().subscribe({
-      next: (r) => {
-        this.labLoading = false;
-        if (r.success && r.data) {
-          this.labAppointments = r.data;
-        }
-      },
-      error: () => {
-        this.labLoading = false;
-      },
-    });
-  }
-
-  private loadNotifications(): void {
-    this.notificationsLoading = true;
-    this.api.getNotifications({ limit: 50 }).subscribe({
-      next: (r) => {
-        this.notificationsLoading = false;
-        this.notifications = r.data ?? [];
-      },
-      error: () => {
-        this.notificationsLoading = false;
-      },
-    });
-  }
-
-  submitLabAppointment(): void {
-    if (!this.labScheduled) return;
-    this.labSaving = true;
-    const iso = new Date(this.labScheduled).toISOString();
-    this.api.postLabAppointment({ scheduled_at: iso, patient_note: this.labNote || undefined }).subscribe({
-      next: () => {
-        this.labSaving = false;
-        this.labNote = '';
-        void this.loadLab();
-      },
-      error: () => {
-        this.labSaving = false;
-      },
-    });
-  }
-
-  cancelLabAppointment(a: LabAppointment): void {
-    if (a.status !== 'pending') return;
-    this.api.cancelLabAppointment(a.id).subscribe({ next: () => void this.loadLab() });
-  }
-
   private loadBalance(): void {
     this.balanceLoading = true;
+    this.balanceError = false;
     this.api.getPaymentBalance().subscribe({
       next: (r) => {
         this.balanceLoading = false;
         if (r.success && r.data) {
           this.balance = r.data;
+          this.balanceError = false;
+        } else if (r.success) {
+          this.balance = null;
+          this.balanceError = false;
+        } else {
+          this.balance = null;
+          this.balanceError = true;
         }
       },
       error: () => {
         this.balanceLoading = false;
+        this.balance = null;
+        this.balanceError = true;
       },
-    });
-  }
-
-  private async loadQr(): Promise<void> {
-    this.qrDataUrl = null;
-    this.publicUrl = null;
-    this.api.getMyPatient().subscribe({
-      next: async (r) => {
-        const token = r.data?.qr_public_token ?? null;
-        if (!token) return;
-        this.publicUrl = `${apiConfig.publicAppOrigin}/public/dossier/${encodeURIComponent(token)}`;
-        try {
-          const QRCode = (await import('qrcode')).default;
-          this.qrDataUrl = await QRCode.toDataURL(this.publicUrl, { width: 200, margin: 1 });
-        } catch {
-          this.qrDataUrl = null;
-        }
-      },
-      error: () => {},
     });
   }
 
@@ -235,7 +132,7 @@ export class PatientUseMobileComponent {
     if (!this.stripeInstance || !this.elements) return;
     this.stripeSubmitting = true;
     this.stripeError = null;
-    const returnUrl = `${window.location.origin}/patient-use-mobile`;
+    const returnUrl = `${window.location.origin}/patient/payments`;
     const { error } = await this.stripeInstance.confirmPayment({
       elements: this.elements,
       confirmParams: { return_url: returnUrl },
@@ -253,7 +150,7 @@ export class PatientUseMobileComponent {
           this.stripeSuccessMsg = r.data?.duplicate ? 'Paiement déjà enregistré.' : 'Paiement enregistré. Merci.';
           void this.loadBalance();
           this.resetStripeUi();
-          void this.router.navigate(['/patient-use-mobile'], { replaceUrl: true });
+          void this.router.navigate(['/patient', 'payments'], { replaceUrl: true });
         } else {
           this.stripeError = r.message ?? 'Confirmation impossible.';
         }

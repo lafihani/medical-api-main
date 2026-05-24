@@ -1,52 +1,112 @@
-<div class="container-fluid">
-  <div class="page-head">
-    <div>
-      <h1 class="page-title">Indicateurs de santé</h1>
-      <div class="page-subtitle">Dernières mesures déclarées (douleur, température, pansement)</div>
+<div class="mh-page staff-view-page px-2 px-md-3 pb-4">
+  <app-clin-page-head
+    [title]="'STAFF.VITALS_TITLE' | translate"
+    [subtitle]="'STAFF.VITALS_SUB' | translate"
+    icon="bi-activity"
+  />
+
+  @if (auth.isNurse()) {
+    <div class="alert alert-info py-2 small mb-3 rounded-3 border-0 shadow-sm">
+      <i class="bi bi-info-circle me-2"></i>{{ 'STAFF.VITALS_NURSE_HINT' | translate }}
     </div>
-  </div>
+  }
 
   @if (error) {
-    <div class="alert alert-danger">{{ error }}</div>
+    <div class="mh-state mh-state--error mb-3">
+      <div class="mh-state__icon" aria-hidden="true"><i class="bi bi-exclamation-triangle-fill"></i></div>
+      <p class="mh-state__title">{{ 'COMMON.ERROR' | translate }}</p>
+      <p class="mh-state__hint">{{ error }}</p>
+    </div>
   }
+
   @if (loading) {
-    <div class="card card-modern">
-      <div class="card-body text-center py-5">
-        <div class="spinner-border text-primary" role="status"></div>
-        <p class="mt-2 text-muted mb-0">Chargement…</p>
-      </div>
+    <div class="mh-state mh-state--loading py-5" role="status">
+      <div class="spinner-border text-primary" aria-hidden="true"></div>
+      <p class="mh-state__title mb-0">{{ 'STAFF.VITALS_LOADING' | translate }}</p>
     </div>
   } @else if (indicators.length === 0) {
-    <div class="card card-modern">
-      <div class="card-body empty-state">
-        <div class="empty-icon"><i class="bi bi-thermometer-half"></i></div>
-        <div class="empty-title">Aucun indicateur</div>
-        <div class="empty-text">Les indicateurs apparaîtront ici.</div>
-      </div>
+    <div class="mh-state mh-state--empty mh-card p-4">
+      <div class="mh-state__icon" aria-hidden="true"><i class="bi bi-thermometer-half"></i></div>
+      <p class="mh-state__title">{{ 'STAFF.VITALS_EMPTY' | translate }}</p>
+      <p class="mh-state__hint">{{ 'STAFF.VITALS_EMPTY_HINT' | translate }}</p>
     </div>
   } @else {
-    <div class="card card-modern overflow-hidden">
+    <div class="d-md-none staff-vital-cards">
+      @for (h of indicators; track h.id) {
+        <article class="staff-vital-card mh-card p-3">
+          <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+            <a [routerLink]="['/', portal.seg(), 'patients', h.patient_id]" class="fw-bold text-decoration-none staff-vital-card__patient">{{
+              h.patient?.user?.name ?? ('Patient #' + h.patient_id)
+            }}</a>
+            <span class="badge rounded-pill text-bg-light border">{{ h.recorded_at | date: 'short' }}</span>
+          </div>
+          <div class="staff-vital-pills">
+            <span class="pill pill--muted">{{
+              h.heart_rate != null ? h.heart_rate + ' bpm' : ('STAFF.VITALS_SHORT_HR' | translate) + ' ' + ('STAFF.VITALS_NA' | translate)
+            }}</span>
+            <span class="pill pill--muted">{{
+              h.temperature != null ? h.temperature + '°C' : ('STAFF.VITALS_SHORT_TEMP' | translate) + ' ' + ('STAFF.VITALS_NA' | translate)
+            }}</span>
+            <span class="pill pill--muted">{{
+              h.blood_glucose != null ? h.blood_glucose + ' mmol/L' : ('STAFF.VITALS_SHORT_GLU' | translate) + ' ' + ('STAFF.VITALS_NA' | translate)
+            }}</span>
+            @if (h.blood_pressure_systolic != null && h.blood_pressure_diastolic != null) {
+              <span class="pill pill--muted">{{ h.blood_pressure_systolic }}/{{ h.blood_pressure_diastolic }}</span>
+            } @else {
+              <span class="pill pill--muted">{{ ('STAFF.VITALS_SHORT_BP' | translate) + ' ' + ('STAFF.VITALS_NA' | translate) }}</span>
+            }
+            <span class="pill pill--new">{{
+              h.pain_level != null ? h.pain_level + '/10' : ('STAFF.VITALS_SHORT_PAIN' | translate) + ' ' + ('STAFF.VITALS_NA' | translate)
+            }}</span>
+          </div>
+          <div class="small text-muted mt-2">
+            <i class="bi bi-person-check me-1"></i>{{ h.recordedBy?.name ?? '—' }}
+            @if (h.dressing_status) {
+              <span class="ms-2"><i class="bi bi-bandaid me-1"></i>{{ h.dressing_status }}</span>
+            }
+          </div>
+        </article>
+      }
+    </div>
+
+    <div class="d-none d-md-block card card-modern overflow-hidden">
       <div class="table-responsive">
-        <table class="table table-hover mb-0">
-          <thead class="table-light">
+        <table class="table table-hover table-modern mb-0">
+          <thead>
             <tr>
-              <th>Patient</th>
-              <th>Douleur</th>
-              <th>Température</th>
-              <th>Pansement</th>
-              <th>Date</th>
+              <th>{{ 'STAFF.VITALS_PATIENT' | translate }}</th>
+              <th>{{ 'STAFF.VITALS_SHORT_HR' | translate }}</th>
+              <th>{{ 'STAFF.VITALS_SHORT_TEMP' | translate }}</th>
+              <th>{{ 'STAFF.VITALS_SHORT_GLU' | translate }}</th>
+              <th>{{ 'STAFF.VITALS_SHORT_BP' | translate }}</th>
+              <th>{{ 'STAFF.VITALS_SHORT_PAIN' | translate }}</th>
+              <th>{{ 'STAFF.VITALS_DRESSING' | translate }}</th>
+              <th>{{ 'STAFF.VITALS_RECORDED_BY' | translate }}</th>
+              <th>{{ 'DASHBOARD.DATE' | translate }}</th>
             </tr>
           </thead>
           <tbody>
             @for (h of indicators; track h.id) {
               <tr>
                 <td>
-                  <a [routerLink]="['/patients', h.patient_id]" class="text-primary text-decoration-none">{{ h.patient?.user?.name ?? 'Patient #' + h.patient_id }}</a>
+                  <a [routerLink]="['/', portal.seg(), 'patients', h.patient_id]" class="text-primary text-decoration-none">{{
+                    h.patient?.user?.name ?? ('Patient #' + h.patient_id)
+                  }}</a>
+                </td>
+                <td><span class="pill pill--muted">{{ h.heart_rate != null ? h.heart_rate + ' bpm' : '—' }}</span></td>
+                <td><span class="pill pill--muted">{{ h.temperature != null ? h.temperature + '°C' : '—' }}</span></td>
+                <td><span class="pill pill--muted">{{ h.blood_glucose != null ? h.blood_glucose + ' mmol/L' : '—' }}</span></td>
+                <td>
+                  @if (h.blood_pressure_systolic != null && h.blood_pressure_diastolic != null) {
+                    <span class="pill pill--muted">{{ h.blood_pressure_systolic }}/{{ h.blood_pressure_diastolic }}</span>
+                  } @else {
+                    —
+                  }
                 </td>
                 <td><span class="pill pill--muted">{{ h.pain_level != null ? h.pain_level + '/10' : '—' }}</span></td>
-                <td><span class="pill pill--muted">{{ h.temperature != null ? h.temperature + '°C' : '—' }}</span></td>
                 <td>{{ h.dressing_status ?? '—' }}</td>
-                <td>{{ h.recorded_at | date : 'short' }}</td>
+                <td class="small text-muted">{{ h.recordedBy?.name ?? '—' }}</td>
+                <td>{{ h.recorded_at | date: 'short' }}</td>
               </tr>
             }
           </tbody>

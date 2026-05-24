@@ -7,6 +7,7 @@ import '../theme/app_theme.dart';
 import '../utils/clinova_formatters.dart';
 import '../utils/error_message.dart';
 import '../widgets/clinova_ui.dart';
+import '../config/app_assets.dart';
 
 class AnalysesTab extends StatefulWidget {
   final int patientId;
@@ -23,6 +24,8 @@ class _AnalysesTabState extends State<AnalysesTab> {
   bool _loading = true;
   String? _error;
   int? _openingLabId;
+  /// 0 = laboratoire (PDF), 1 = rapports médecin
+  int _section = 0;
 
   @override
   void initState() {
@@ -85,8 +88,45 @@ class _AnalysesTabState extends State<AnalysesTab> {
               title: l.analyses,
               subtitle: l.moreAnalysesDesc,
               icon: Icons.picture_as_pdf_rounded,
+              trailing: ClinovaHeaderThumb(
+                assetPath: AppAssets.illustrationDocuments,
+                semanticLabel: l.analyses,
+              ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 18),
+            if (!_loading && _error == null)
+              ClinovaModernCard(
+                padding: const EdgeInsets.all(10),
+                child: SegmentedButton<int>(
+                  style: SegmentedButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
+                    side: BorderSide(color: AppTheme.border.withValues(alpha: 0.75)),
+                    selectedForegroundColor: AppTheme.primaryDark,
+                    selectedBackgroundColor: AppTheme.primaryLight,
+                    foregroundColor: AppTheme.textMuted,
+                    backgroundColor: AppTheme.surface,
+                  ),
+                  showSelectedIcon: false,
+                  segments: [
+                    ButtonSegment<int>(
+                      value: 0,
+                      icon: const Icon(Icons.science_rounded, size: 20),
+                      label: const Text('Laboratoire', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12)),
+                    ),
+                    ButtonSegment<int>(
+                      value: 1,
+                      icon: const Icon(Icons.article_rounded, size: 20),
+                      label: Text(l.reportsTitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 11)),
+                    ),
+                  ],
+                  selected: {_section},
+                  onSelectionChanged: (Set<int> next) {
+                    if (next.isEmpty) return;
+                    setState(() => _section = next.first);
+                  },
+                ),
+              ),
+            if (!_loading && _error == null) const SizedBox(height: 14),
             if (_loading)
               const Center(child: Padding(padding: EdgeInsets.all(28), child: CircularProgressIndicator()))
             else if (_error != null)
@@ -104,99 +144,97 @@ class _AnalysesTabState extends State<AnalysesTab> {
                 ),
               )
             else ...[
-              Text(
-                'Laboratoire (PDF)',
-                style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w900),
-              ),
-              const SizedBox(height: 10),
-              if (_labDocs.isEmpty)
-                ClinovaModernCard(
-                  child: ClinovaEmptyState(
-                    title: 'Aucune analyse',
-                    text: 'Aucune analyse PDF pour le moment.',
-                    icon: Icons.picture_as_pdf_outlined,
-                  ),
-                )
-              else
-                ..._labDocs.map(
-                  (d) => Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
-                    child: ClinovaModernCard(
-                      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
-                      child: ListTile(
-                        leading: Container(
-                          padding: const EdgeInsets.all(8),
-                          decoration: BoxDecoration(
-                            color: Colors.red.shade50,
-                            borderRadius: BorderRadius.circular(12),
+              if (_section == 0) ...[
+                if (_labDocs.isEmpty)
+                  ClinovaModernCard(
+                    child: ClinovaEmptyState(
+                      title: 'Aucune analyse',
+                      text: 'Aucune analyse PDF pour le moment.',
+                      icon: Icons.picture_as_pdf_outlined,
+                      illustrationAsset: AppAssets.illustrationSmall,
+                      showIconBadge: false,
+                    ),
+                  )
+                else
+                  ..._labDocs.map(
+                    (d) => Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: ClinovaModernCard(
+                        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+                        child: ListTile(
+                          contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                          leading: Container(
+                            padding: const EdgeInsets.all(8),
+                            decoration: BoxDecoration(
+                              color: AppTheme.primaryLight.withValues(alpha: 0.85),
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(color: AppTheme.primary.withValues(alpha: 0.2)),
+                            ),
+                            child: Icon(Icons.picture_as_pdf_rounded, color: AppTheme.primaryDark, size: 26),
                           ),
-                          child: Icon(Icons.picture_as_pdf_rounded, color: Colors.red.shade700, size: 28),
+                          title: Text(d.title, style: const TextStyle(fontWeight: FontWeight.w800)),
+                          subtitle: Text(d.originalFilename, style: const TextStyle(fontSize: 12, color: AppTheme.textMuted)),
+                          trailing: _openingLabId == d.id
+                              ? const SizedBox(width: 26, height: 26, child: CircularProgressIndicator(strokeWidth: 2))
+                              : IconButton(
+                                  icon: const Icon(Icons.open_in_new_rounded),
+                                  color: AppTheme.primary,
+                                  onPressed: () => _openLabPdf(d),
+                                ),
                         ),
-                        title: Text(d.title, style: const TextStyle(fontWeight: FontWeight.w800)),
-                        subtitle: Text(d.originalFilename, style: const TextStyle(fontSize: 12, color: AppTheme.textMuted)),
-                        trailing: _openingLabId == d.id
-                            ? const SizedBox(width: 26, height: 26, child: CircularProgressIndicator(strokeWidth: 2))
-                            : IconButton(
-                                icon: const Icon(Icons.open_in_new_rounded),
-                                color: AppTheme.primary,
-                                onPressed: () => _openLabPdf(d),
-                              ),
                       ),
                     ),
                   ),
-                ),
-              const SizedBox(height: 18),
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      'Rapports médecin',
-                      style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w900),
-                    ),
-                  ),
-                  TextButton.icon(
+              ],
+              if (_section == 1) ...[
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton.icon(
                     onPressed: _load,
                     icon: const Icon(Icons.refresh_rounded, size: 18),
                     label: Text(l.actionRetry),
                   ),
-                ],
-              ),
-              const SizedBox(height: 10),
-              if (_reports.isEmpty)
-                ClinovaModernCard(
-                  child: ClinovaEmptyState(
-                    title: 'Aucun rapport',
-                    text: 'Aucun rapport pour le moment.',
-                    icon: Icons.medical_information_outlined,
-                  ),
-                )
-              else
-                ..._reports.map(
-                  (r) => Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
-                    child: ClinovaModernCard(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            r.reportType,
-                            style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900),
-                          ),
-                          const SizedBox(height: 10),
-                          if (r.createdAt != null)
-                            ClinovaPill(
-                              text: ClinovaFormatters.formatIsoDateTime(context, r.createdAt),
-                              variant: ClinovaPillVariant.muted,
+                ),
+                const SizedBox(height: 4),
+                if (_reports.isEmpty)
+                  ClinovaModernCard(
+                    child: ClinovaEmptyState(
+                      title: l.noReports,
+                      text: l.reportsSubtitle,
+                      icon: Icons.medical_information_outlined,
+                      illustrationAsset: AppAssets.bannerWellness,
+                      showIconBadge: false,
+                    ),
+                  )
+                else
+                  ..._reports.map(
+                    (r) => Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: ClinovaModernCard(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              r.reportType,
+                              style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900),
                             ),
-                          if (r.content != null && r.content!.isNotEmpty) ...[
-                            const SizedBox(height: 12),
-                            Text(r.content!, style: Theme.of(context).textTheme.bodyMedium?.copyWith(height: 1.45)),
+                            const SizedBox(height: 10),
+                            if (r.createdAt != null)
+                              ClinovaPill(
+                                text: ClinovaFormatters.formatIsoDateTime(context, r.createdAt),
+                                variant: ClinovaPillVariant.muted,
+                              ),
+                            if (r.content != null && r.content!.isNotEmpty) ...[
+                              const SizedBox(height: 12),
+                              Text(r.content!, style: Theme.of(context).textTheme.bodyMedium?.copyWith(height: 1.45)),
+                            ],
                           ],
-                        ],
+                        ),
                       ),
                     ),
                   ),
-                ),
+              ],
             ],
           ],
         ),

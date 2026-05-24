@@ -2,18 +2,21 @@ import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { TranslateModule } from '@ngx-translate/core';
 import { ApiService } from '../../../core/services/api.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { PortalService } from '../../../core/services/portal.service';
+import { AppTranslateService } from '../../../core/services/translate.service';
 import { Patient } from '../../../core/models/patient.model';
 import { User } from '../../../core/models/user.model';
 import { apiConfig } from '../../../core/config/api.config';
 import { PaymentBalanceResponse } from '../../../core/services/api.service';
+import { ClinPageHeadComponent } from '../../../shared/ui/clin-page-head/clin-page-head.component';
 
 @Component({
   selector: 'app-patient-detail',
   standalone: true,
-  imports: [CommonModule, RouterLink, FormsModule],
+  imports: [CommonModule, RouterLink, FormsModule, TranslateModule, ClinPageHeadComponent],
   templateUrl: './patient-detail.component.html',
   styleUrl: './patient-detail.component.scss',
 })
@@ -24,6 +27,7 @@ export class PatientDetailComponent implements OnInit {
   apiConfig = apiConfig;
 
   portal = inject(PortalService);
+  private translate = inject(AppTranslateService);
 
   admissionAtEdit = '';
   dischargeAtEdit = '';
@@ -86,11 +90,52 @@ export class PatientDetailComponent implements OnInit {
   }
 
   showSuivi(): boolean {
-    return this.auth.isAdmin() || this.auth.isDoctor();
+    return this.auth.isAdmin() || this.auth.isDoctor() || this.auth.isNurse();
+  }
+
+  /** Recharger la fiche après saisie des constantes (infirmier). */
+  refreshAfterVitals(): void {
+    if (!this.patient) return;
+    this.api.getPatient(this.patient.id).subscribe({
+      next: (r) => {
+        this.patient = r.data;
+        this.syncBillingEdits();
+      },
+    });
   }
 
   showMessage(): boolean {
     return this.auth.isAdmin() || this.auth.isDoctor();
+  }
+
+  patientHeadTitle(): string {
+    const p = this.patient;
+    if (!p) return '';
+    return (p.first_name || p.last_name) ? `${(p.first_name ?? '').trim()} ${(p.last_name ?? '').trim()}`.trim() : (p.user?.name ?? `Patient #${p.id}`);
+  }
+
+  patientHeadSubtitle(): string {
+    const p = this.patient;
+    if (!p) return '';
+    const g =
+      p.gender === 'Male'
+        ? this.translate.instant('STAFF.PATIENTS_GENDER_M')
+        : p.gender === 'Female'
+          ? this.translate.instant('STAFF.PATIENTS_GENDER_F')
+          : this.translate.instant('STAFF.PATIENTS_GENDER_O');
+    return `#${p.id} · ${p.age} ${this.translate.instant('STAFF.PATIENTS_YEARS')} · ${g}`;
+  }
+
+  hasDxSection(p: Patient): boolean {
+    return !!(p.diagnosis?.trim() || p.current_illness?.trim() || p.doctor_observations?.trim());
+  }
+
+  hasHistorySection(p: Patient): boolean {
+    return !!(p.medical_history?.trim() || p.pre_op_report?.trim() || p.post_op_report?.trim());
+  }
+
+  hasAnyMedicalInfo(p: Patient): boolean {
+    return this.hasDxSection(p) || !!p.prescribed_treatment?.trim() || this.hasHistorySection(p);
   }
 
   isLab(): boolean {

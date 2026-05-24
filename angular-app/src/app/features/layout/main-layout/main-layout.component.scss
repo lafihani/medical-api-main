@@ -131,9 +131,9 @@
 
 .navbar-top {
   height: var(--navbar-height);
-  background: rgba(255, 255, 255, 0.8);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
+  background: rgba(255, 255, 255, 0.78);
+  backdrop-filter: blur(22px) saturate(1.15);
+  -webkit-backdrop-filter: blur(22px) saturate(1.15);
   border-bottom: 1px solid var(--border);
   display: flex;
   align-items: center;
@@ -141,7 +141,9 @@
   position: sticky;
   top: 0;
   z-index: 1020;
-  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.05);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.55) inset,
+    0 10px 40px rgba(2, 6, 23, 0.06);
 
   .dark-mode & {
     background: rgba(30, 41, 59, 0.85);
@@ -381,4 +383,67 @@
 
 .app-shell.portal-doctor .sidebar {
   background: linear-gradient(180deg, #172554 0%, #312e81 50%, #1e1b4b 100%);
+}
+
+.app-shell.portal-nurse .sidebar {
+  background: linear-gradient(180deg, #0c4a6e 0%, #155e75 45%, #134e4a 100%);
+}
+
+html.dark-mode .app-shell.portal-nurse .sidebar {
+  background: linear-gradient(180deg, #082f49 0%, #0c4a6e 55%, #134e4a 100%);
+}
+
+.mh-bottom-nav--nurse a.active,
+.mh-bottom-nav--nurse a.router-link-active {
+  color: #0891b2;
+  background: rgba(8, 145, 178, 0.12);
+}
+
+/* RTL : barre latérale à droite, marges et micro-interactions inversées */
+.app-shell.rtl {
+  .sidebar {
+    left: auto;
+    right: 0;
+    box-shadow: -4px 0 40px rgba(0, 0, 0, 0.2);
+
+    .dark-mode & {
+      box-shadow: -4px 0 40px rgba(0, 0, 0, 0.5);
+    }
+
+    @media (max-width: 767.98px) {
+      transform: translateX(100%);
+      &.sidebar-open {
+        transform: translateX(0);
+        box-shadow: -8px 0 50px rgba(0, 0, 0, 0.4);
+      }
+    }
+  }
+
+  .main-wrapper {
+    margin-left: 0;
+    margin-right: var(--sidebar-width);
+
+    @media (max-width: 767.98px) {
+      margin-right: 0;
+    }
+  }
+
+  .sidebar-menu .nav-item:hover {
+    transform: translateX(-4px);
+  }
+
+  .sidebar-menu .nav-item .badge-pill {
+    margin-left: 0;
+    margin-right: auto;
+  }
+
+  .navbar-search .bi-search {
+    left: auto;
+    right: 1rem;
+  }
+
+  .navbar-search input {
+    padding-left: 1rem;
+    padding-right: 2.75rem;
+  }
 }

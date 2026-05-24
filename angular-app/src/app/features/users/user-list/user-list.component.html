@@ -1,53 +1,65 @@
 <div class="container-fluid user-list">
   <div class="page-head">
     <div>
-      <h1 class="page-title">Utilisateurs</h1>
-      <div class="page-subtitle">
-        Création de comptes réservée à l’administrateur : médecins, patients, laboratoire, comptable, etc.
-      </div>
+      <h1 class="page-title">{{ 'User' | translate }}</h1>
+      <div class="page-subtitle">{{ 'Ajoute new user' | translate }}</div>
     </div>
   </div>
 
   <div class="card card-modern mb-4 create-card">
     <div class="card-body">
       <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
-        <h2 class="h6 fw-bold mb-0">Créer un compte</h2>
-        <span class="pill pill--muted">Admin</span>
+        <h2 class="h6 fw-bold mb-0">{{ 'Clinova - Create User' | translate }}</h2>
+        <span class="pill pill--muted">{{ 'Admin Badge' | translate }}</span>
       </div>
 
       <form [formGroup]="form" (ngSubmit)="submit()" class="form-grid">
         <div class="mb-2">
-          <label class="form-label small">Nom complet</label>
-          <input type="text" class="form-control" formControlName="name" />
+          <label class="form-label small">{{ 'Full Name' | translate }}</label>
+          <input type="text" class="form-control" formControlName="name" [placeholder]="'Full Name' | translate" />
         </div>
         <div class="mb-2">
-          <label class="form-label small">Identifiant (username)</label>
-          <input type="text" class="form-control" formControlName="username" autocomplete="username" />
+          <label class="form-label small">{{ 'User Name' | translate }}</label>
+          <input type="text" class="form-control" formControlName="username" [placeholder]="'User Name' | translate" autocomplete="username" />
         </div>
         <div class="mb-2">
-          <label class="form-label small">E-mail</label>
-          <input type="email" class="form-control" formControlName="email" autocomplete="email" />
+          <label class="form-label small">{{ ' Email' | translate }}</label>
+          <input type="email" class="form-control" formControlName="email" [placeholder]="'Email' | translate" autocomplete="email" />
         </div>
         <div class="mb-2">
-          <label class="form-label small">Mot de passe (optionnel)</label>
-          <input type="password" class="form-control" formControlName="password" autocomplete="new-password" />
-          <div class="form-text">Laissé vide : généré automatiquement.</div>
+          <label class="form-label small">{{ 'Password' | translate }}</label>
+          <input type="password" class="form-control" formControlName="password" autocomplete="new-password" [placeholder]="'Password' | translate" />
+          <!--<div class="form-text">{{ 'Password' | translate }}</div>-->
         </div>
         <div class="mb-2">
-          <label class="form-label small">Rôle</label>
+          <label class="form-label small">{{ 'Role' | translate }}</label>
           <select class="form-select" formControlName="role">
             @for (r of roles; track r.value) {
-              <option [value]="r.value">{{ r.label }}</option>
+              <option [value]="r.value">{{ r.labelKey | translate }}</option>
             }
           </select>
         </div>
+        @if (form.get('role')?.value === 'Doctor') {
+          <div class="mb-2">
+            <label class="form-label small">{{ 'Specialty Doctor' | translate }}</label>
+            <input
+              type="text"
+              class="form-control"
+              formControlName="specialty"
+              [placeholder]="'Specialty Doctor' | translate"
+              maxlength="191"
+              autocomplete="off"
+            />
+            <div class="form-text">{{ 'Specialty Doctor' | translate }}</div>
+          </div>
+        }
         <div class="mb-2">
-          <label class="form-label small">Téléphone (SMS — trace dans les logs serveur si renseigné)</label>
-          <input type="text" class="form-control" formControlName="phone" />
+          <label class="form-label small">{{ 'User Phone' | translate }}</label>
+          <input type="text" class="form-control" formControlName="phone" [placeholder]="'User Phone' | translate" />
         </div>
         <div class="form-check mb-3">
           <input class="form-check-input" type="checkbox" formControlName="send_credentials" id="sendPwd" />
-          <label class="form-check-label small" for="sendPwd">Envoyer identifiant + mot de passe par e-mail</label>
+          <label class="form-check-label small" for="sendPwd">{{ 'Submit Credentials to User' | translate }}</label>
         </div>
         @if (error) {
           <div class="alert alert-danger py-2 small">{{ error }}</div>
@@ -57,12 +69,12 @@
         }
         @if (generatedPassword) {
           <div class="alert alert-warning py-2 small">
-            Mot de passe généré (copiez-le maintenant) :
+            {{ 'Generated Password' | translate }}
             <code>{{ generatedPassword }}</code>
           </div>
         }
         <button type="submit" class="btn btn-primary" [disabled]="loading || form.invalid">
-          {{ loading ? 'Création…' : 'Créer le compte' }}
+          {{ loading ? ('' | translate) : ('Submit' | translate) }}
         </button>
       </form>
     </div>

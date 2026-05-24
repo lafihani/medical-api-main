@@ -3,6 +3,7 @@ import 'package:flutter_gen/gen_l10n/app_localizations.dart';
 import '../services/api_service.dart';
 import '../services/locale_service.dart';
 import '../theme/app_theme.dart';
+import '../config/app_assets.dart';
 import 'patients_list_screen.dart';
 import 'patient_home_screen.dart';
 import 'doctor_home_screen.dart';
@@ -36,6 +37,17 @@ class _LoginScreenState extends State<LoginScreen> {
       if (!mounted) return;
       final user = res['user'] as Map<String, dynamic>?;
       final role = user?['role'] as String?;
+      if (role != 'Patient' && role != 'Doctor' && role != 'Nurse') {
+        // Version mobile : uniquement Patient / Médecin / Infirmier(ère)
+        await ApiService.logout();
+        if (!mounted) return;
+        setState(() {
+          _error = 'Ce rôle n’est pas disponible sur l’application mobile.';
+          _loading = false;
+        });
+        return;
+      }
+
       if (role == 'Patient') {
         final locale = user?['locale'] as String?;
         await LocaleService.applyLocaleFromUser(locale);
@@ -60,10 +72,6 @@ class _LoginScreenState extends State<LoginScreen> {
         } else if (role == 'Nurse') {
           Navigator.of(context).pushReplacement(
             MaterialPageRoute(builder: (_) => const NurseHomeScreen()),
-          );
-        } else {
-          Navigator.of(context).pushReplacement(
-            MaterialPageRoute(builder: (_) => const PatientsListScreen()),
           );
         }
       }
@@ -111,20 +119,55 @@ class _LoginScreenState extends State<LoginScreen> {
                   mainAxisAlignment: MainAxisAlignment.center,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Container(
-                      padding: const EdgeInsets.all(24),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.2),
-                        shape: BoxShape.circle,
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.2),
-                            blurRadius: 24,
-                            offset: const Offset(0, 8),
-                          ),
-                        ],
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(24),
+                      child: AspectRatio(
+                        aspectRatio: 16 / 10,
+                        child: Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            Image.asset(
+                              AppAssets.loginHero,
+                              fit: BoxFit.cover,
+                              errorBuilder: (_, __, ___) => ColoredBox(
+                                color: Colors.white.withValues(alpha: 0.15),
+                                child: const Icon(Icons.health_and_safety_rounded, size: 64, color: Colors.white),
+                              ),
+                            ),
+                            Container(
+                              decoration: BoxDecoration(
+                                gradient: LinearGradient(
+                                  begin: Alignment.topCenter,
+                                  end: Alignment.bottomCenter,
+                                  colors: [
+                                    Colors.black.withValues(alpha: 0.08),
+                                    Colors.black.withValues(alpha: 0.35),
+                                  ],
+                                ),
+                              ),
+                            ),
+                            Positioned(
+                              left: 16,
+                              bottom: 16,
+                              child: Container(
+                                padding: const EdgeInsets.all(12),
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withValues(alpha: 0.95),
+                                  borderRadius: BorderRadius.circular(14),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: Colors.black.withValues(alpha: 0.12),
+                                      blurRadius: 12,
+                                      offset: const Offset(0, 4),
+                                    ),
+                                  ],
+                                ),
+                                child: Icon(Icons.medical_services_rounded, color: AppTheme.primary, size: 28),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                      child: const Icon(Icons.medical_services_rounded, size: 64, color: Colors.white),
                     ),
                     const SizedBox(height: 28),
                     Text(

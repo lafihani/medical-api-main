@@ -11,6 +11,7 @@ export interface Patient {
   birth_date?: string | null;
   age: number;
   gender: string;
+  national_id?: string | null;
   phone?: string | null;
   address?: string | null;
   /** Numéro de chambre (saisi à l’admission, visible staff) */
@@ -30,6 +31,8 @@ export interface Patient {
   /** Jeton pour lien public / QR (dossier synthétique) */
   qr_public_token?: string | null;
   admission_at?: string | null;
+  /** Rendez-vous / prochaine visite prévue */
+  appointment_at?: string | null;
   discharge_at?: string | null;
   billing_notes?: string | null;
   /** Montant total facturé (caisse) */
@@ -73,6 +76,12 @@ export interface Operation {
 export interface HealthIndicator {
   id: number;
   patient_id: number;
+  /** Fréquence cardiaque (bpm) */
+  heart_rate?: number | null;
+  /** Glycémie (mmol/L) */
+  blood_glucose?: number | null;
+  blood_pressure_systolic?: number | null;
+  blood_pressure_diastolic?: number | null;
   pain_level?: number;
   temperature?: number;
   dressing_status?: string;
@@ -80,6 +89,8 @@ export interface HealthIndicator {
   image_path?: string | null;
   /** URL complète de la photo de suivi (rempli par l'API) */
   image_url?: string | null;
+  recorded_by_user_id?: number | null;
+  recordedBy?: Pick<User, 'id' | 'name' | 'username'>;
   patient?: Patient;
 }
 

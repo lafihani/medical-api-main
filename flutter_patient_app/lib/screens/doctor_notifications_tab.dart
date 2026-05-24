@@ -3,9 +3,17 @@ import '../models/notification_model.dart';
 import '../services/api_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/clinova_ui.dart';
+import '../config/app_assets.dart';
 
 class DoctorNotificationsTab extends StatefulWidget {
-  const DoctorNotificationsTab({super.key});
+  final bool staffTabActive;
+  final int staffHomeRefreshNonce;
+
+  const DoctorNotificationsTab({
+    super.key,
+    this.staffTabActive = false,
+    this.staffHomeRefreshNonce = 0,
+  });
 
   @override
   State<DoctorNotificationsTab> createState() => _DoctorNotificationsTabState();
@@ -32,6 +40,14 @@ class _DoctorNotificationsTabState extends State<DoctorNotificationsTab> with Wi
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) _load();
+  }
+
+  @override
+  void didUpdateWidget(DoctorNotificationsTab oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.staffTabActive && widget.staffHomeRefreshNonce != oldWidget.staffHomeRefreshNonce) {
+      _load();
+    }
   }
 
   Future<void> _load() async {
@@ -85,6 +101,12 @@ class _DoctorNotificationsTabState extends State<DoctorNotificationsTab> with Wi
             subtitle: 'Dernières notifications reçues',
             icon: Icons.notifications_rounded,
           ),
+          const SizedBox(height: 12),
+          const ClinovaIllustrationBanner(
+            assetPath: AppAssets.emptySchedule,
+            height: 88,
+            semanticLabel: 'Notifications',
+          ),
           const SizedBox(height: 16),
           if (_loading)
             const Center(child: Padding(padding: EdgeInsets.all(24), child: CircularProgressIndicator()))
@@ -104,6 +126,8 @@ class _DoctorNotificationsTabState extends State<DoctorNotificationsTab> with Wi
                 title: 'Aucune notification',
                 text: 'Les nouvelles notifications apparaîtront ici.',
                 icon: Icons.notifications_off_rounded,
+                illustrationAsset: AppAssets.bannerSecondary,
+                showIconBadge: false,
               ),
             )
           else

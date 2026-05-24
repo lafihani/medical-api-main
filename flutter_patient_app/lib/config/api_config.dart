@@ -31,4 +31,15 @@ class ApiConfig {
     }
     return 'http://10.0.2.2:8000/api';
   }
+
+  /// Origine de l'interface web publique (page `/public/dossier/:token`).
+  /// Permet d'ouvrir le lien "public dossier" depuis l'app mobile.
+  ///
+  /// Override : `--dart-define=PUBLIC_APP_ORIGIN=http://host:4200`
+  static String get publicAppOrigin {
+    const envOrigin = String.fromEnvironment('PUBLIC_APP_ORIGIN', defaultValue: '');
+    if (envOrigin.isNotEmpty) return envOrigin;
+    // Default dev : Angular `npm start`.
+    return 'http://localhost:4200';
+  }
 }

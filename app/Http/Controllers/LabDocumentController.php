@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\LabDocument;
 use App\Models\Patient;
+use App\Models\User;
+use App\Services\NotificationService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
@@ -43,7 +45,7 @@ class LabDocumentController extends Controller
         return response()->json(['success' => true, 'data' => $data]);
     }
 
-    public function store(Request $request)
+    public function store(Request $request, NotificationService $notifications)
     {
         $user = Auth::user();
         if (!$user->isLaboratory()) {
@@ -54,6 +56,7 @@ class LabDocumentController extends Controller
             'patient_id' => 'required|exists:patients,id',
             'title' => 'required|string|max:255',
             'file' => 'required|file|mimes:pdf|max:15360',
+            'notify_to' => 'sometimes|string|in:patient,doctor',
         ]);
 
         if ($validator->fails()) {
@@ -77,6 +80,60 @@ class LabDocumentController extends Controller
             'stored_path' => $path,
             'mime_type' => $file->getMimeType() ?: 'application/pdf',
         ]);
+
+        $notifyTo = strtolower((string) $request->input('notify_to', 'patient'));
+        if (! in_array($notifyTo, ['patient', 'doctor'], true)) {
+            $notifyTo = 'patient';
+        }
+
+        $patient = Patient::find($patientId);
+        $titleNotify = 'Nouvelle analyse laboratoire';
+        $bodyNotify = (string) $doc->title;
+
+        if ($notifyTo === 'doctor' && $patient) {
+            $base = [
+                'patient_id' => $patient->id,
+                'channel' => 'staff_web',
+                'type' => 'lab.document_uploaded',
+                'title' => $titleNotify,
+                'body' => $bodyNotify,
+                'priority' => 'normal',
+                'data' => [
+                    'lab_document_id' => $doc->id,
+                    'patient_id' => $patient->id,
+                ],
+                'created_by_user_id' => $user->id,
+            ];
+            $doctorUserId = $patient->assigned_doctor_id ? (int) $patient->assigned_doctor_id : null;
+            if ($doctorUserId) {
+                $doctor = User::find($doctorUserId);
+                if ($doctor) {
+                    $notifications->notifyUser($doctor, array_merge($base, ['audience' => 'doctor']));
+                } else {
+                    $notifications->broadcastToAudience(array_merge($base, [
+                        'audience' => 'doctor',
+                        'recipient_user_id' => null,
+                    ]));
+                }
+            } else {
+                $notifications->broadcastToAudience(array_merge($base, [
+                    'audience' => 'doctor',
+                    'recipient_user_id' => null,
+                ]));
+            }
+        } elseif ($patient) {
+            $notifications->notifyPatient($patient, [
+                'type' => 'lab.document_uploaded',
+                'title' => $titleNotify,
+                'body' => $bodyNotify,
+                'priority' => 'normal',
+                'data' => [
+                    'lab_document_id' => $doc->id,
+                    'patient_id' => $patient->id,
+                ],
+                'created_by_user_id' => $user->id,
+            ]);
+        }
 
         return response()->json([
             'success' => true,

@@ -67,3 +67,19 @@
     }
   }
 }
+
+.staff-alert-card--urgent {
+  border-inline-start: 4px solid var(--color-warning, #ca8a04);
+  box-shadow: 0 10px 32px rgba(202, 138, 4, 0.12);
+}
+
+.staff-alert-card__msg {
+  line-height: 1.35;
+  flex: 1;
+  min-width: 0;
+}
+
+.min-touch {
+  min-height: 48px;
+  font-weight: 700;
+}

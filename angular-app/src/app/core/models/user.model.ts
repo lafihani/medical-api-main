@@ -4,6 +4,8 @@ export interface User {
   username: string;
   email: string;
   role: 'Admin' | 'Doctor' | 'Nurse' | 'Secretary' | 'Patient' | 'Laboratory' | 'Accountant';
+  /** Spécialité (comptes médecin), renseignée à la création par l’admin. */
+  specialty?: string | null;
   locale?: 'en' | 'fr' | 'ar' | null;
   profile_photo_path?: string | null;
   profile_photo_url?: string | null;

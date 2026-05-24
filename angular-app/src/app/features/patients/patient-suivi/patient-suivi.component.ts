@@ -2,6 +2,7 @@ import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { TranslateModule } from '@ngx-translate/core';
 import { ApiService } from '../../../core/services/api.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { PortalService } from '../../../core/services/portal.service';
@@ -11,7 +12,7 @@ import type { Patient, HealthIndicator, Operation, Alert, Report } from '../../.
 @Component({
   selector: 'app-patient-suivi',
   standalone: true,
-  imports: [CommonModule, RouterLink, FormsModule],
+  imports: [CommonModule, RouterLink, FormsModule, TranslateModule],
   templateUrl: './patient-suivi.component.html',
   styleUrl: './patient-suivi.component.scss',
 })
@@ -86,12 +87,31 @@ export class PatientSuiviComponent implements OnInit {
     return t != null && t > 38;
   }
 
+  /**
+   * Certains backends renvoient `recorded_at` au format `YYYY-MM-DD HH:mm:ss`
+   * (non-ISO), que `new Date()` peut mal interpréter selon le navigateur.
+   */
+  private ts(dateLike: unknown): number {
+    if (!dateLike) return 0;
+    const s = String(dateLike);
+    const normalized = s.includes(' ') && !s.includes('T') ? s.replace(' ', 'T') : s;
+    const t = Date.parse(normalized);
+    return Number.isFinite(t) ? t : 0;
+  }
+
+  tensionLabel(h: HealthIndicator | null): string {
+    if (!h?.blood_pressure_systolic || !h?.blood_pressure_diastolic) {
+      return '—';
+    }
+    return `${h.blood_pressure_systolic} / ${h.blood_pressure_diastolic}`;
+  }
+
   /** Indicateurs avec photo pansement (téléversées par le patient), les plus récents en premier */
   get indicatorsWithPhoto(): HealthIndicator[] {
     const hi = this.getHealthIndicators();
     return hi
       .filter((h) => h.image_path)
-      .sort((a, b) => new Date(b.recorded_at).getTime() - new Date(a.recorded_at).getTime());
+      .sort((a, b) => this.ts(b.recorded_at) - this.ts(a.recorded_at));
   }
 
   /** URL publique d'une image stockée (photos pansement) */
@@ -141,6 +161,17 @@ export class PatientSuiviComponent implements OnInit {
       });
   }
 
+  /** Dernière mesure par date d’enregistrement (toutes sources : infirmier, historique). */
+  private syncLastIndicatorFromHealth(): void {
+    const hi = this.getHealthIndicators();
+    if (hi.length === 0) {
+      this.lastIndicator = null;
+      return;
+    }
+    this.lastIndicator =
+      [...hi].sort((a, b) => this.ts(b.recorded_at) - this.ts(a.recorded_at))[0] ?? null;
+  }
+
   private syncMedicalEditsFromPatient(): void {
     const p = this.patient;
     if (!p) return;
@@ -168,9 +199,9 @@ export class PatientSuiviComponent implements OnInit {
         this.patient = r.data;
         const hi = this.getHealthIndicators();
         this.indicatorsForChart = [...hi].sort(
-          (a, b) => new Date(b.recorded_at).getTime() - new Date(a.recorded_at).getTime()
+          (a, b) => this.ts(b.recorded_at) - this.ts(a.recorded_at)
         ).reverse();
-        this.lastIndicator = hi.length > 0 ? hi[hi.length - 1]! : null;
+        this.syncLastIndicatorFromHealth();
         const alerts = this.patient?.alerts ?? [];
         this.activeAlert = alerts.find((a) => a.status === 'new' || a.status === 'pending') ?? alerts[0] ?? null;
         this.doctorObservationsEdit = this.patient?.doctor_observations ?? '';
@@ -196,7 +227,7 @@ export class PatientSuiviComponent implements OnInit {
         this.indicatorsForChart = [...hi].sort(
           (a, b) => new Date(b.recorded_at).getTime() - new Date(a.recorded_at).getTime()
         ).reverse();
-        this.lastIndicator = hi.length > 0 ? hi[hi.length - 1]! : null;
+        this.syncLastIndicatorFromHealth();
         const alerts = this.patient?.alerts ?? [];
         this.activeAlert = alerts.find((a) => a.status === 'new' || a.status === 'pending') ?? alerts[0] ?? null;
         this.loading = false;

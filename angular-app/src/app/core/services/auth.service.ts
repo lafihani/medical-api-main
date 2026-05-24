@@ -11,6 +11,26 @@ export interface LoginRequest {
   password: string;
 }
 
+/**
+ * Harmonise l’identifiant avec l’API (CIN chiffré ou avec espaces/tirets).
+ * Laisse inchangés e-mail, logins classiques (sans séparateurs « type CIN »).
+ */
+export function normalizeLoginIdentifierForApi(raw: string): string {
+  const t = raw.trim();
+  if (!t || t.includes('@')) return t;
+
+  const alnum = t.replace(/[^A-Za-z0-9]/g, '');
+  if (alnum.length < 6 || alnum.length > 20) return t;
+
+  if (/^\d+$/.test(alnum)) return alnum;
+
+  const digitCount = (alnum.match(/\d/g) ?? []).length;
+  const hasSeparator = /[\s\-]/.test(t);
+  if (hasSeparator && digitCount >= 4) return alnum.toUpperCase();
+
+  return t;
+}
+
 export interface RegisterRequest {
   name: string;
   username: string;
@@ -77,8 +97,12 @@ export class AuthService {
   }
 
   login(body: LoginRequest): Observable<AuthResponse> {
+    const payload: LoginRequest = {
+      username: normalizeLoginIdentifierForApi(body.username),
+      password: body.password.trim(),
+    };
     return this.http
-      .post<AuthResponse>(`${apiConfig.baseUrl}/auth/login`, body)
+      .post<AuthResponse>(`${apiConfig.baseUrl}/auth/login`, payload)
       .pipe(
         tap((res) => {
           if (res.success && res.token && res.user) {
@@ -181,7 +205,9 @@ export class AuthService {
   }
 
   isNurse(): boolean {
-    return this.hasRole('Nurse');
+    const r = this.currentUser()?.role;
+    if (!r) return false;
+    return r === 'Nurse' || String(r).toLowerCase() === 'nurse';
   }
 
   isPatient(): boolean {

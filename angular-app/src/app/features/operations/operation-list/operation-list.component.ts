@@ -1,22 +1,28 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
+import { TranslateModule } from '@ngx-translate/core';
 import { ApiService } from '../../../core/services/api.service';
+import { PortalService } from '../../../core/services/portal.service';
+import { AppTranslateService } from '../../../core/services/translate.service';
 import { Operation } from '../../../core/models/patient.model';
+import { ClinPageHeadComponent } from '../../../shared/ui/clin-page-head/clin-page-head.component';
 
 @Component({
   selector: 'app-operation-list',
   standalone: true,
-  imports: [CommonModule, RouterLink],
+  imports: [CommonModule, RouterLink, TranslateModule, ClinPageHeadComponent],
   templateUrl: './operation-list.component.html',
   styleUrl: './operation-list.component.scss',
 })
 export class OperationListComponent implements OnInit {
+  private api = inject(ApiService);
+  readonly portal = inject(PortalService);
+  private translate = inject(AppTranslateService);
+
   operations: Operation[] = [];
   loading = true;
   error = '';
-
-  constructor(private api: ApiService) {}
 
   ngOnInit(): void {
     this.api.getOperations().subscribe({
@@ -25,7 +31,7 @@ export class OperationListComponent implements OnInit {
         this.loading = false;
       },
       error: (err) => {
-        this.error = err.error?.message ?? 'Erreur';
+        this.error = this.translate.apiErrorMessage(err.error?.message) || this.translate.instant('STAFF.OPERATIONS_LOAD_ERROR');
         this.loading = false;
       },
     });

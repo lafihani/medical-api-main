@@ -89,14 +89,17 @@ class PatientApiTest extends TestCase
         $token = \Tymon\JWTAuth\Facades\JWTAuth::fromUser($secretary);
 
         $payload = [
-            'age' => 25,
+            'birth_date' => '1995-06-01',
+            'national_id' => '08887766',
             'gender' => 'Male',
             'phone' => '0612345678',
             'address' => 'Rue Exemple',
+            'appointment_at' => '2026-05-15',
+            'current_illness' => 'Consultation cardiologie',
             'new_user' => [
                 'name' => 'Patient Test',
                 'email' => 'patient.test@example.com',
-                // username/password intentionally omitted to trigger auto-generation
+                // mot de passe auto-généré ; identifiant = CIN
             ],
         ];
 
@@ -113,7 +116,9 @@ class PatientApiTest extends TestCase
         $patient = Patient::with('user')->findOrFail($patientId);
 
         $this->assertNotNull($patient->user);
-        $this->assertNotEmpty($patient->user->username);
+        $this->assertSame('08887766', $patient->user->username);
+        $this->assertSame('08887766', $patient->national_id);
+        $this->assertSame('Consultation cardiologie', $patient->current_illness);
         $this->assertNotEmpty($patient->chamber_number);
         $this->assertStringStartsWith('CH-', (string) $patient->chamber_number);
 
@@ -121,6 +126,81 @@ class PatientApiTest extends TestCase
             return $mail->user->id === $patient->user->id
                 && $mail->chamberNumber === (string) $patient->chamber_number;
         });
+    }
+
+    /** @test */
+    public function secretary_can_link_existing_patient_user_and_sets_username_equal_to_national_id(): void
+    {
+        $secretary = User::factory()->create(['role' => 'Secretary']);
+        $token = \Tymon\JWTAuth\Facades\JWTAuth::fromUser($secretary);
+
+        $patientUser = User::factory()->create([
+            'role' => 'Patient',
+            'username' => 'old_mobile_login',
+            'password' => 'password12x',
+        ]);
+
+        $payload = [
+            'user_id' => $patientUser->id,
+            'national_id' => 'CI990011',
+            'birth_date' => '1988-01-01',
+            'gender' => 'Female',
+            'phone' => '0622001100',
+            'current_illness' => 'Douleur persistante',
+            'appointment_at' => '2026-06-20',
+        ];
+
+        $response = $this->postJson('/api/patients', $payload, [
+            'Authorization' => 'Bearer '.$token,
+        ]);
+
+        $response->assertStatus(201)
+            ->assertJsonPath('success', true);
+
+        $patientUser->refresh();
+
+        $this->assertSame('CI990011', $patientUser->username);
+
+        $patient = Patient::where('user_id', $patientUser->id)->first();
+        $this->assertNotNull($patient);
+        $this->assertSame('CI990011', $patient->national_id);
+        $this->assertSame('Douleur persistante', $patient->current_illness);
+        $rdv = $patient->appointment_at;
+        $this->assertNotNull($rdv);
+        $this->assertStringStartsWith('2026-06-20', is_string($rdv) ? $rdv : $rdv->toDateString());
+    }
+
+    /** @test */
+    public function secretary_cannot_link_patient_if_cin_already_another_accounts_username(): void
+    {
+        $secretary = User::factory()->create(['role' => 'Secretary']);
+        $token = \Tymon\JWTAuth\Facades\JWTAuth::fromUser($secretary);
+
+        User::factory()->create([
+            'role' => 'Patient',
+            'username' => 'CONFLICT999',
+            'password' => 'password99x',
+        ]);
+
+        $toLink = User::factory()->create([
+            'role' => 'Patient',
+            'username' => 'other_login',
+            'password' => 'password99x',
+        ]);
+
+        $payload = [
+            'user_id' => $toLink->id,
+            'national_id' => 'CONFLICT999',
+            'birth_date' => '1992-06-06',
+            'gender' => 'Male',
+        ];
+
+        $response = $this->postJson('/api/patients', $payload, [
+            'Authorization' => 'Bearer '.$token,
+        ]);
+
+        $response->assertStatus(422)
+            ->assertJsonPath('errors.national_id.0', 'Ce CIN est déjà utilisé comme identifiant de connexion par un autre compte.');
     }
 
     /** @test */

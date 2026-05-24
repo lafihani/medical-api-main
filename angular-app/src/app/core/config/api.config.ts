@@ -5,10 +5,11 @@ export const apiConfig = {
    */
   baseUrl: '/api',
   /**
-   * Origine Laravel (sans /api) pour construire des URLs absolues de fichiers.
-   * Si ton backend tourne sur un autre port, change cette valeur.
+   * Origine Laravel (sans /api) pour les URLs de fichiers (storage, etc.).
+   * Avec `npm start` (proxy XAMPP) : dossier `public` sous Apache.
+   * Avec `npm run start:artisan` : remplacer par `http://127.0.0.1:8000`.
    */
-  backendOrigin: 'http://127.0.0.1:8000',
+  backendOrigin: 'http://127.0.0.1/medical-api-main/public',
   /** Base URL du serveur Laravel (sans /api) pour les URLs des fichiers (ex. photos pansement). */
   get storageBaseUrl(): string {
     return this.backendOrigin;

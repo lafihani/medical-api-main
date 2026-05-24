@@ -159,3 +159,35 @@
   color: #0f766e;
 }
 
+.staff-notif-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.staff-notif-card--unread {
+  border-inline-start: 4px solid rgba(99, 102, 241, 0.75);
+}
+
+.notif-touch {
+  min-height: 48px;
+  font-weight: 700;
+  padding-inline: 16px;
+}
+
+.notif-touch-sm {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+@media (max-width: 767.98px) {
+  :host ::ng-deep .clin-page-head {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  :host ::ng-deep .clin-page-head__actions {
+    margin-inline-start: 0;
+    width: 100%;
+  }
+}
+

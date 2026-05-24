@@ -17,6 +17,7 @@ import '../models/payment_models.dart';
 import '../models/notification_model.dart';
 import '../models/alert_model.dart';
 import '../models/nursing_note_model.dart';
+import '../models/lab_appointment_model.dart';
 
 class ApiService {
   static String? _token;
@@ -115,6 +116,68 @@ class ApiService {
       throw ApiException(data['message'] as String? ?? 'Non authentifié', response.statusCode);
     }
     return UserModel.fromJson(data['user'] as Map<String, dynamic>);
+  }
+
+  static Future<Map<String, dynamic>> myPatient() async {
+    final response = await http.get(Uri.parse('${ApiConfig.baseUrl}/auth/my-patient'), headers: _headers);
+    final data = jsonDecode(response.body) as Map<String, dynamic>;
+    if (response.statusCode != 200 || data['success'] != true) {
+      throw ApiException(data['message'] as String? ?? 'Non authentifié', response.statusCode);
+    }
+    return data['data'] as Map<String, dynamic>? ?? <String, dynamic>{};
+  }
+
+  static Future<String> chatMessage(String message) async {
+    final response = await http.post(
+      Uri.parse('${ApiConfig.baseUrl}/chat'),
+      headers: _headers,
+      body: jsonEncode({'message': message}),
+    );
+    final data = jsonDecode(response.body) as Map<String, dynamic>;
+    if (response.statusCode != 200 || data['success'] != true) {
+      throw ApiException(data['message'] as String? ?? 'Erreur', response.statusCode);
+    }
+    return (data['reply'] ?? '') as String;
+  }
+
+  static Future<List<LabAppointmentModel>> getLabAppointments() async {
+    final response = await http.get(Uri.parse('${ApiConfig.baseUrl}/lab-appointments'), headers: _headers);
+    final data = jsonDecode(response.body) as Map<String, dynamic>;
+    if (response.statusCode != 200 || data['success'] != true) {
+      throw ApiException(data['message'] as String? ?? 'Erreur', response.statusCode);
+    }
+    final list = data['data'] as List<dynamic>? ?? [];
+    return list.map((e) => LabAppointmentModel.fromJson(e as Map<String, dynamic>)).toList();
+  }
+
+  static Future<LabAppointmentModel> createLabAppointment({
+    required String scheduledAtIso,
+    String? note,
+  }) async {
+    final response = await http.post(
+      Uri.parse('${ApiConfig.baseUrl}/lab-appointments'),
+      headers: _headers,
+      body: jsonEncode({
+        'scheduled_at': scheduledAtIso,
+        if (note != null) 'note': note,
+      }),
+    );
+    final data = jsonDecode(response.body) as Map<String, dynamic>;
+    if ((response.statusCode != 200 && response.statusCode != 201) || data['success'] != true) {
+      throw ApiException(_formatApiErrors(data), response.statusCode);
+    }
+    return LabAppointmentModel.fromJson(data['data'] as Map<String, dynamic>);
+  }
+
+  static Future<void> cancelLabAppointment(int id) async {
+    final response = await http.post(
+      Uri.parse('${ApiConfig.baseUrl}/lab-appointments/$id/cancel'),
+      headers: _headers,
+    );
+    final data = jsonDecode(response.body) as Map<String, dynamic>;
+    if (response.statusCode != 200 || data['success'] != true) {
+      throw ApiException(data['message'] as String? ?? 'Erreur', response.statusCode);
+    }
   }
 
   static Future<List<PatientModel>> getPatients() async {
@@ -314,26 +377,30 @@ class ApiService {
     return list.map((e) => HealthIndicator.fromJson(e as Map<String, dynamic>)).toList();
   }
 
-  /// POST /api/health-indicators (saisie température / douleur par le patient)
+  /// POST /api/health-indicators — saisie des constantes (réservée aux infirmiers côté API).
   static Future<HealthIndicator> createHealthIndicator({
     required int patientId,
-    required int painLevel,
+    required int heartRate,
     required double temperature,
-    String dressingStatus = 'Good',
+    required double bloodGlucose,
+    required int bloodPressureSystolic,
+    required int bloodPressureDiastolic,
   }) async {
     final response = await http.post(
       Uri.parse('${ApiConfig.baseUrl}/health-indicators'),
       headers: _headers,
       body: jsonEncode({
         'patient_id': patientId,
-        'pain_level': painLevel,
+        'heart_rate': heartRate,
         'temperature': temperature,
-        'dressing_status': dressingStatus,
+        'blood_glucose': bloodGlucose,
+        'blood_pressure_systolic': bloodPressureSystolic,
+        'blood_pressure_diastolic': bloodPressureDiastolic,
       }),
     );
     final data = jsonDecode(response.body) as Map<String, dynamic>;
-    if (response.statusCode != 201 && response.statusCode != 200) {
-      throw ApiException(data['message'] as String? ?? 'Erreur', response.statusCode);
+    if ((response.statusCode != 201 && response.statusCode != 200) || data['success'] != true) {
+      throw ApiException(_formatApiErrors(data), response.statusCode);
     }
     return HealthIndicator.fromJson(data['data'] as Map<String, dynamic>);
   }
@@ -457,34 +524,6 @@ class ApiService {
       throw ApiException(data['message'] as String? ?? 'Erreur', response.statusCode);
     }
     return UserModel.fromJson(data['user'] as Map<String, dynamic>);
-  }
-
-  /// POST /api/patients/{id}/dressing-photo (multipart)
-  static Future<Map<String, dynamic>> uploadDressingPhoto(
-    int patientId,
-    File imageFile, {
-    int? painLevel,
-    double? temperature,
-    String? dressingStatus,
-  }) async {
-    final request = http.MultipartRequest(
-      'POST',
-      Uri.parse('${ApiConfig.baseUrl}/patients/$patientId/dressing-photo'),
-    );
-    request.headers['Authorization'] = 'Bearer $_token';
-    request.headers['Accept'] = 'application/json';
-    request.files.add(await http.MultipartFile.fromPath('image', imageFile.path));
-    if (painLevel != null) request.fields['pain_level'] = '$painLevel';
-    if (temperature != null) request.fields['temperature'] = '$temperature';
-    if (dressingStatus != null) request.fields['dressing_status'] = dressingStatus;
-
-    final streamed = await request.send();
-    final response = await http.Response.fromStream(streamed);
-    final data = jsonDecode(response.body) as Map<String, dynamic>;
-    if (response.statusCode != 201 && response.statusCode != 200) {
-      throw ApiException(data['message'] as String? ?? 'Erreur', response.statusCode);
-    }
-    return data;
   }
 
   /// GET /api/operations — le patient ne voit que ses interventions (rendez-vous).

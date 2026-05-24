@@ -56,6 +56,10 @@ class PublicPatientDossierController extends Controller
                 ],
                 'appointments' => $ops,
                 'recent_indicators' => $patient->healthIndicators->map(fn ($h) => [
+                    'heart_rate' => $h->heart_rate,
+                    'blood_glucose' => $h->blood_glucose,
+                    'blood_pressure_systolic' => $h->blood_pressure_systolic,
+                    'blood_pressure_diastolic' => $h->blood_pressure_diastolic,
                     'pain_level' => $h->pain_level,
                     'temperature' => $h->temperature,
                     'dressing_status' => $h->dressing_status,

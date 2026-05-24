@@ -35,7 +35,7 @@
   "registerPasswordMismatch": "كلمتا المرور غير متطابقتين.",
   "noPatientDossier": "لا توجد سجلات مريض لهذا الحساب. بعد التسجيل، يجب أن يربطك الطبيب من لوحة الويب لتفعيل المتابعة.",
   "dossierTitle": "ملفي الطبي",
-  "dossierSubtitle": "معلومات ملفك كمريض.",
+  "dossierSubtitle": "رمز QR ورابط آمن لملخص ملفك.",
   "financeTitle": "الفواتير والرصيد",
   "financeSubtitle": "المبالغ، تفاصيل الرسوم وسجل الدفعات.",
   "appointmentsTitle": "المواعيد",
@@ -43,8 +43,7 @@
   "reportsTitle": "التقارير الطبية",
   "reportsSubtitle": "تقارير ومستندات متعلقة بمتابعتك.",
   "moreTabTitle": "خدمات أخرى",
-  "moreTabSubtitle": "صور، تحاليل، رسائل وملف شخصي.",
-  "morePhotosDesc": "إرسال صور الضمادات",
+  "moreTabSubtitle": "تحاليل، رسائل وملف شخصي.",
   "moreAnalysesDesc": "عرض تحاليل PDF",
   "moreMessagesDesc": "التواصل مع الفريق الطبي",
   "moreProfileDesc": "الحساب والصورة الشخصية",
@@ -87,7 +86,7 @@
       }
     }
   },
-  "followUpSubtitle": "درجة الحرارة والألم وسجل القياسات.",
+  "followUpSubtitle": "عرض المؤشرات المسجّلة من طرف الممرض والسجل.",
   "followUpEnterVitals": "إدخال المؤشرات",
   "followUpTempLabel": "درجة الحرارة (°م)",
   "followUpTempHint": "37.0",
@@ -102,9 +101,16 @@
   "followUpDoctorObs": "ملاحظات الطبيب",
   "followUpDoctorObsEmpty": "لا توجد ملاحظات بعد. تُزامن قراءاتك مع الفريق.",
   "followUpLastReadings": "آخر القياسات",
-  "followUpNoData": "لا توجد بيانات. سجّل المؤشرات أو أرسل صورة من تبويب المزيد.",
+  "followUpNoData": "لا توجد قياسات مسجّلة بعد.",
+  "followUpReadOnlyVitalsHint": "إدخال المؤشرات (نبض، حرارة، سكر، ضغط) يقوم به الممرض. هذه الشاشة للعرض فقط.",
   "followUpStatTemp": "درجة الحرارة",
   "followUpStatPain": "الألم",
+  "followUpStatHeart": "نبض القلب",
+  "followUpStatGlucose": "السكر",
+  "followUpStatBp": "الضغط",
+  "followUpStatTempShort": "حرارة",
+  "followUpStatGlucoseShort": "سكر",
+  "followUpStatPainShort": "ألم",
   "followUpHistoryRecent": "سجل حديث",
   "followUpLastUpdated": "آخر تحديث: {when}",
   "@followUpLastUpdated": {
@@ -114,4 +120,30 @@
       }
     }
   }
+  ,
+  "assistantTitle": "مساعد Clinova",
+  "assistantTooltip": "مساعد",
+  "assistantPlaceholder": "سؤالك…",
+  "assistantSend": "موافق",
+  "assistantWelcome": "مرحباً. يمكنني إرشادك بخصوص المتابعة (الألم، الحمى). للاستشارة الطبية، تواصل مع طبيبك.",
+  "assistantNetworkError": "خطأ في الشبكة. حاول لاحقاً."
+  ,
+  "labTitle": "المختبر",
+  "labSubtitle": "طلب ومتابعة مواعيد المختبر.",
+  "labCalendarTitle": "التقويم",
+  "labCalendarPrev": "الشهر السابق",
+  "labCalendarNext": "الشهر التالي",
+  "labCalendarLegend": "موعد مختبر",
+  "labWhenLabel": "متى؟",
+  "labWhenPick": "اختر التاريخ والوقت",
+  "labNoteLabel": "ملاحظة",
+  "labNotePlaceholder": "مثال: صائم، ألم، توفر…",
+  "labSubmit": "إرسال الطلب",
+  "labListTitle": "طلباتي",
+  "labPublicHint": "رابط عام (ويب):",
+  "commonNoData": "لا بيانات",
+  "commonCancel": "إلغاء",
+  "doctorAppointmentsTitle": "مواعيد الطبيب"
+  ,
+  "openPublicLink": "فتح الرابط العام"
 }

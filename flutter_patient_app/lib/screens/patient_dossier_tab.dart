@@ -1,11 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_gen/gen_l10n/app_localizations.dart';
+import 'package:qr_flutter/qr_flutter.dart';
+import 'package:url_launcher/url_launcher.dart';
+import '../config/api_config.dart';
 import '../services/api_service.dart';
 import '../models/patient_model.dart';
 import '../theme/app_theme.dart';
 import '../utils/clinova_formatters.dart';
 import '../utils/error_message.dart';
 import '../widgets/clinova_ui.dart';
+import '../config/app_assets.dart';
 
 /// Informations administratives et médicales du patient (hors facturation détaillée).
 class PatientDossierTab extends StatefulWidget {
@@ -21,6 +25,7 @@ class _PatientDossierTabState extends State<PatientDossierTab> {
   PatientModel? _patient;
   bool _loading = true;
   String? _error;
+  String? _publicUrl;
 
   @override
   void initState() {
@@ -34,10 +39,14 @@ class _PatientDossierTabState extends State<PatientDossierTab> {
       _error = null;
     });
     try {
+      final my = await ApiService.myPatient();
+      final token = (my['qr_public_token'] ?? '') as String;
+      final publicUrl = token.isEmpty ? null : '${ApiConfig.publicAppOrigin}/public/dossier/${Uri.encodeComponent(token)}';
       final p = await ApiService.getPatient(widget.patientId);
       if (mounted) {
         setState(() {
           _patient = p;
+          _publicUrl = publicUrl;
           _loading = false;
         });
       }
@@ -77,8 +86,12 @@ class _PatientDossierTabState extends State<PatientDossierTab> {
             title: l.dossierTitle,
             subtitle: l.dossierSubtitle,
             icon: Icons.folder_open_rounded,
+            trailing: ClinovaHeaderThumb(
+              assetPath: AppAssets.illustrationDocuments,
+              semanticLabel: l.dossierTitle,
+            ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 18),
           if (_loading)
             const Center(child: Padding(padding: EdgeInsets.all(24), child: CircularProgressIndicator()))
           else if (_error != null)
@@ -93,7 +106,51 @@ class _PatientDossierTabState extends State<PatientDossierTab> {
                 ],
               ),
             )
-          else if (_patient != null)
+          else if (_publicUrl != null) ...[
+            ClinovaModernCard(
+              padding: EdgeInsets.zero,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const ClinovaCardTopMedia(
+                    assetPath: AppAssets.bannerWellness,
+                    height: 76,
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
+                    child: Column(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(18),
+                            border: Border.all(color: Colors.black.withValues(alpha: 0.06)),
+                          ),
+                          child: QrImageView(
+                            data: _publicUrl!,
+                            size: 200,
+                            backgroundColor: Colors.white,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        OutlinedButton.icon(
+                          onPressed: () async {
+                            final u = Uri.tryParse(_publicUrl!);
+                            if (u != null) await launchUrl(u, mode: LaunchMode.externalApplication);
+                          },
+                          icon: const Icon(Icons.open_in_new_rounded),
+                          label: Text(l.openPublicLink),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+            if (_patient != null) ..._buildSections(context, l, _patient!),
+          ] else if (_patient != null)
             ..._buildSections(context, l, _patient!),
         ],
       ),
@@ -103,18 +160,27 @@ class _PatientDossierTabState extends State<PatientDossierTab> {
   List<Widget> _buildSections(BuildContext context, AppLocalizations l, PatientModel p) {
     return [
       ClinovaModernCard(
-        child: Column(
+        child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              l.identitySection,
-              style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800),
+            const ClinovaListTileThumbnail(assetPath: AppAssets.bannerPatient),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    l.identitySection,
+                    style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800),
+                  ),
+                  const SizedBox(height: 10),
+                  _row(l.fieldFullName, p.displayName),
+                  _row(l.fieldAgeGender, p.subtitle),
+                  if (p.phone != null && p.phone!.isNotEmpty) _row(l.fieldPhone, p.phone!),
+                  if (p.address != null && p.address!.isNotEmpty) _row(l.fieldAddress, p.address!),
+                ],
+              ),
             ),
-            const SizedBox(height: 10),
-            _row(l.fieldFullName, p.displayName),
-            _row(l.fieldAgeGender, p.subtitle),
-            if (p.phone != null && p.phone!.isNotEmpty) _row(l.fieldPhone, p.phone!),
-            if (p.address != null && p.address!.isNotEmpty) _row(l.fieldAddress, p.address!),
           ],
         ),
       ),

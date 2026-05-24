@@ -55,9 +55,15 @@ class AppTheme {
 
   static List<BoxShadow> get cardShadow => [
         BoxShadow(
-          color: Colors.black.withValues(alpha: 0.06),
-          blurRadius: 16,
-          offset: const Offset(0, 4),
+          color: Colors.black.withValues(alpha: 0.07),
+          blurRadius: 20,
+          spreadRadius: -1,
+          offset: const Offset(0, 6),
+        ),
+        BoxShadow(
+          color: primary.withValues(alpha: 0.045),
+          blurRadius: 28,
+          offset: const Offset(0, 10),
         ),
       ];
 

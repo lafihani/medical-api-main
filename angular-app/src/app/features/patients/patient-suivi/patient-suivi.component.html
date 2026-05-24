@@ -1,17 +1,23 @@
-<div class="container-fluid">
+<div class="container-fluid staff-view-page mh-page px-2 px-md-3 pb-4">
   @if (loading) {
-    <div class="text-center py-5">
-      <div class="spinner-border text-primary" role="status"></div>
-      <p class="mt-2 text-muted">Chargement...</p>
+    <div class="mh-state mh-state--loading py-5" role="status">
+      <div class="spinner-border text-primary" aria-hidden="true"></div>
+      <p class="mh-state__title mb-0">{{ 'Chargement du suivi patient...' | translate }}</p>
     </div>
   } @else if (error || !patient) {
-    <div class="alert alert-danger">{{ error || 'Patient non trouvé' }}</div>
-    <a [routerLink]="['/', portal.seg(), 'patients']" class="btn btn-outline-primary">← Retour aux patients</a>
+    <div class="mh-state mh-state--error mh-card p-4 mb-3">
+      <div class="mh-state__icon" aria-hidden="true"><i class="bi bi-person-x"></i></div>
+      <p class="mh-state__title">{{ error ? ('Erreur de chargement' | translate) : ('Patient non trouvé' | translate) }}</p>
+      @if (error) {
+        <p class="mh-state__hint mb-3">{{ error }}</p>
+      }
+      <a [routerLink]="['/', portal.seg(), 'patients']" class="btn btn-primary rounded-pill px-4">{{ 'Retour aux patients' | translate }}</a>
+    </div>
   } @else {
     <div class="d-flex flex-wrap align-items-center gap-2 mb-4">
-      <a [routerLink]="['/', portal.seg(), 'patients']" class="btn btn-outline-secondary btn-sm">← Patients</a>
+      <a [routerLink]="['/', portal.seg(), 'patients']" class="btn btn-outline-secondary btn-sm rounded-pill">{{ 'Retour aux patients' | translate }}</a>
       @if (auth.isAdmin()) {
-        <a [routerLink]="['/', portal.seg(), 'patients', 'new']" class="btn btn-outline-primary btn-sm">Ajouter patient</a>
+        <a [routerLink]="['/', portal.seg(), 'patients', 'new']" class="btn btn-outline-primary btn-sm rounded-pill">{{ 'Ajouter un patient' | translate }}</a>
       }
     </div>
 
@@ -70,6 +76,33 @@
           <div class="card-body text-center py-3">
             <span class="small text-muted d-block">Pansement</span>
             <span class="fw-semibold">{{ dressingLabel }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="row g-3 mb-4">
+      <div class="col-6 col-md-4">
+        <div class="card border-0 shadow-sm h-100">
+          <div class="card-body text-center py-3">
+            <span class="small text-muted d-block">Fréquence cardiaque <span class="text-muted">(da9at el 9alb)</span></span>
+            <span class="fw-semibold">{{ lastIndicator?.heart_rate != null ? lastIndicator?.heart_rate + ' bpm' : '—' }}</span>
+          </div>
+        </div>
+      </div>
+      <div class="col-6 col-md-4">
+        <div class="card border-0 shadow-sm h-100">
+          <div class="card-body text-center py-3">
+            <span class="small text-muted d-block">Glycémie <span class="text-muted">(soker)</span></span>
+            <span class="fw-semibold">{{ lastIndicator?.blood_glucose != null ? (lastIndicator?.blood_glucose ?? 0) + ' mmol/L' : '—' }}</span>
+          </div>
+        </div>
+      </div>
+      <div class="col-12 col-md-4">
+        <div class="card border-0 shadow-sm h-100">
+          <div class="card-body text-center py-3">
+            <span class="small text-muted d-block">Tension artérielle <span class="text-muted">(tension)</span></span>
+            <span class="fw-semibold">{{ tensionLabel(lastIndicator) }}</span>
           </div>
         </div>
       </div>
@@ -186,7 +219,7 @@
               <button type="button" class="btn btn-link btn-sm p-0" (click)="refreshPatient()">Rafraîchir les données</button>
             </div>
             @if (indicatorsWithPhoto.length > 0) {
-              <h3 class="h6 fw-semibold mb-2">Photos pansement envoyées par le patient</h3>
+              <h3 class="h6 fw-semibold mb-2">Photos pansement</h3>
               <div class="row g-2 mb-4">
                 @for (h of indicatorsWithPhoto; track h.id) {
                   <div class="col-12 col-sm-6 col-md-4">
@@ -223,8 +256,17 @@
                 @for (h of indicatorsForChart.slice().reverse(); track h.id) {
                   <li class="list-group-item px-0 d-flex flex-wrap gap-2 align-items-center">
                     <span class="small">{{ h.recorded_at | date : 'short' }}</span>
-                    <span class="badge bg-secondary">Douleur: {{ h.pain_level ?? '—' }}</span>
+                    @if (h.heart_rate != null) {
+                      <span class="badge bg-dark">FC {{ h.heart_rate }}</span>
+                    }
                     <span class="badge bg-info">Temp: {{ h.temperature ?? '—' }}°C</span>
+                    @if (h.blood_glucose != null) {
+                      <span class="badge bg-warning text-dark">Gly {{ h.blood_glucose }}</span>
+                    }
+                    @if (h.blood_pressure_systolic != null && h.blood_pressure_diastolic != null) {
+                      <span class="badge bg-primary">TA {{ h.blood_pressure_systolic }}/{{ h.blood_pressure_diastolic }}</span>
+                    }
+                    <span class="badge bg-secondary">Douleur: {{ h.pain_level ?? '—' }}</span>
                     <span class="badge bg-light text-dark">Pansement: {{ h.dressing_status ?? '—' }}</span>
                   </li>
                 }

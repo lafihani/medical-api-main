@@ -20,20 +20,19 @@ class DressingPhotoController extends Controller
     }
 
     /**
-     * Upload a dressing photo for a patient. Creates a health indicator with image_path.
-     * Patient can upload for themselves; Doctor/Admin for any patient.
+     * Upload a dressing photo for a patient. Crée un indicateur avec image_path.
+     * Réservé au personnel (médecin, admin, infirmier) — pas au patient.
      */
     public function store(Request $request, string $patientId)
     {
         $user = Auth::user();
         $patient = Patient::find($patientId);
 
-        if (!$patient) {
+        if (! $patient) {
             return response()->json(['success' => false, 'message' => 'Patient not found'], 404);
         }
 
-        $isOwn = $patient->user_id === $user->id;
-        if (!$isOwn && !$user->isDoctor() && !$user->isAdmin()) {
+        if (! $user->isDoctor() && ! $user->isAdmin() && ! $user->isNurse()) {
             return response()->json(['success' => false, 'message' => 'Unauthorized'], 403);
         }
 
@@ -54,6 +53,7 @@ class DressingPhotoController extends Controller
             'dressing_status' => $request->input('dressing_status', 'Good'),
             'recorded_at' => now(),
             'image_path' => $path,
+            'recorded_by_user_id' => $user->id,
         ]);
 
         $this->alertService->checkAndCreateAlert($indicator);
